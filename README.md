@@ -1,3 +1,5 @@
+<img src="logo.svg" alt="Stargaze" width="360">
+
 # Stargaze · [stargaze.observer](https://stargaze.observer)
 
 *Built by Dad for Zara.*
@@ -26,6 +28,9 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 - Info cards with hand-written notes, light-travel time and a live Wikipedia summary
 - Time panel: ±12 h slider, local time and zone, UTC, local sidereal time, Julian date, sky darkness and Moon phase
 - Camera pass-through, red night-vision mode and offline support
+
+- Explore panel: tonight's viewing score (Open-Meteo clouds + Moon + darkness), Mysteries of the Universe for kids, star-hopping quests with badges, deep sky up tonight, meteor shower calendar (radiants + live shooting stars), ISS/Tiangong/Hubble passes (satellite.js; `api/tle.js` proxies CelesTrak), next eclipses from your location, birthday light-year star and real sun sign, name-your-own star, and share-a-sky links
+- Milky Way band (d3-celestial outline) and a see-through ground so you can still read what's below the horizon
 
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.

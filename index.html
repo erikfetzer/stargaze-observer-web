@@ -109,6 +109,37 @@
   body.pink { --accent: #ff8fcb; --panel: rgba(40, 10, 34, 0.84); --line: rgba(255, 160, 210, 0.22); }
   body.pink #card { border-color: rgba(255, 143, 203, 0.55); box-shadow: 0 0 40px rgba(255, 110, 190, 0.25); }
   body.pink #card h2 { color: #ffb3dc; }
+  .pill.wide { width: 100%; min-height: 44px; }
+  #bCamera.on { border-color: var(--accent); color: var(--accent); }
+  .xsec { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .xsec:last-child { border-bottom: 0; margin-bottom: 0; }
+  .xsec h3 { margin: 0 0 8px; font-size: 15px; }
+  .xbody { font-size: 14px; }
+  .xbody a { color: var(--accent); }
+  .xbody .muted, .xsec .muted { color: var(--muted); font-size: 13px; }
+  .xlist { list-style: none; margin: 0; padding: 0; }
+  .xlist li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .xlist li:last-child { border-bottom: 0; }
+  .xlist .r { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
+  .xlist img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; background: rgba(255,255,255,.06); }
+  .xlist .l { flex: 1; min-width: 0; }
+  .xrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .xin { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text); color-scheme: dark; min-width: 0; }
+  .score { font-size: 28px; font-weight: 700; }
+  .bars { display: flex; gap: 2px; align-items: flex-end; height: 40px; margin-top: 8px; }
+  .bars div { flex: 1; background: rgba(160, 180, 255, 0.5); border-radius: 2px 2px 0 0; min-height: 2px; }
+  .bars div.dark { background: rgba(255, 207, 110, 0.75); }
+  .barlbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .badge { display: inline-block; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 207, 110, 0.14); color: var(--accent); margin: 2px 4px 2px 0; }
+  .prog { height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+  .prog i { display: block; height: 100%; background: var(--accent); }
+  .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mtile { appearance: none; text-align: left; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(120, 110, 255, 0.14), rgba(255, 143, 203, 0.08)); color: var(--text); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 13px; line-height: 1.3; cursor: pointer; min-height: 72px; }
+  .mtile .mi { display: block; font-size: 20px; color: var(--accent); margin-bottom: 4px; }
+  #questBar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(58px + var(--safe-t)); width: min(440px, calc(100% - 20px)); display: none; gap: 10px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.5); border-radius: 14px; padding: 8px 10px; font-size: 13px; z-index: 12; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #questBar span { color: var(--muted); }
+  #questBar .qb { display: flex; gap: 4px; flex: none; }
+  #questBar .pill { padding: 4px 8px; }
   .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .toggles button { appearance: none; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px; }
   .toggles button.on { color: var(--text); border-color: rgba(255, 207, 110, 0.6); background: rgba(255, 207, 110, 0.1); }
@@ -141,7 +172,9 @@
   /* Start screen */
   #start { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(ellipse at 50% 120%, #1a2350 0%, #05070d 60%); }
   #start .box { max-width: 380px; text-align: center; }
-  #start h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  #start h1 { margin: 0 0 14px; }
+  .logo { display: block; width: min(300px, 80vw); height: auto; margin: 0 auto; }
+  #about .logo { margin: 0; }
   #start p { color: var(--muted); margin: 0 0 22px; }
   #start button { display: block; width: 100%; padding: 14px; border-radius: 14px; border: 0; font: inherit; font-weight: 600; margin-bottom: 10px; cursor: pointer; }
   #goSensors { background: var(--accent); color: #1a1405; }
@@ -181,6 +214,11 @@
   <div class="panel" id="layersPanel">
     <h3>Layers</h3>
     <div class="toggles" id="toggles"></div>
+    <button class="pill wide" id="bCamera" style="margin-top:12px">◉ Camera view (see the real sky behind the overlay)</button>
+  </div>
+
+  <div class="panel" id="explorePanel">
+    <div id="exploreBody"></div>
   </div>
 
   <div class="panel" id="findPanel">
@@ -189,7 +227,7 @@
   </div>
 
   <div class="panel" id="about">
-    <h3>About Stargaze</h3>
+    <img src="logo.svg" alt="Stargaze" class="logo" style="width:200px;margin:2px 0 10px">
     <p>Stargaze works out where stars, planets and deep-sky objects are for your location and time, then lines them up with the way your phone is pointing.</p>
     <h3>Good to know</h3>
     <ul>
@@ -226,15 +264,15 @@
   <div id="bar">
     <button id="bSensors" class="on"><span class="i">◎</span>Point</button>
     <button id="bFind"><span class="i">⌕</span>Find</button>
+    <button id="bExplore"><span class="i">✧</span>Explore</button>
     <button id="bLayers"><span class="i">✦</span>Layers</button>
-    <button id="bCamera"><span class="i">◉</span>Camera</button>
     <button id="bTime"><span class="i">◷</span>Time</button>
     <button id="bNight"><span class="i">●</span>Night</button>
   </div>
 
   <div id="start">
     <div class="box">
-      <h1>Stargaze</h1>
+      <h1><img src="logo.svg" alt="Stargaze" class="logo"></h1>
       <p>Hold your phone up to the night sky to see the stars, constellations and planets in front of you. Tap anything to learn about it.</p>
       <button id="goSensors">Start — point at the sky</button>
       <button id="goExplore">Explore by dragging</button>
@@ -248,6 +286,10 @@
   <script src="sky-extra.js"></script>
   <script src="insights.js"></script>
   <script src="history.js"></script>
+  <script src="mysteries.js"></script>
+  <script src="milkyway.js"></script>
+  <script src="satellite.min.js"></script>
   <script src="app.js"></script>
+  <script src="features.js"></script>
 </body>
 </html>

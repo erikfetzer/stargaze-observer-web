@@ -10,6 +10,7 @@
   const X = window.SKY_EXTRA;
   const INS = window.SKY_INSIGHTS;
   const DEG = Math.PI / 180;
+  const SG = window.SG = { onSky: [], drawBack: [], drawFront: [], onFrame: [], cards: {}, cardExtras: [], explore: [], onReady: [] };
 
   // ---------- state ----------
   const LAYERS = [
@@ -19,6 +20,9 @@
     ['dso', 'Deep sky objects', true],
     ['azgrid', 'Alt/Az grid', false],
     ['eqgrid', 'Equatorial grid + ecliptic', false],
+    ['milkyway', 'Milky Way', true],
+    ['meteors', 'Meteor showers', true],
+    ['sats', 'Space stations', true],
   ];
   const state = {
     lat: 39.7392, lon: -104.9903, locLabel: 'Denver (default)', locReal: false,
@@ -138,6 +142,7 @@
     { const sp = Math.acos(Math.max(-1, Math.min(1, dot(planets[0].enu, planets[1].enu)))) / DEG; eclipse = sunAlt > -2 ? Math.max(0, Math.min(1, (0.56 - sp) / 0.5)) : 0; }
     moonInfo = { phaseAng: A.MoonPhase(time), frac: A.Illumination(A.Body.Moon, time).phase_fraction };
     lstHours = ((A.SiderealTime(time) + state.lon / 15) % 24 + 24) % 24;
+    for (const f of SG.onSky) { try { f(toEnu, time, obs, date); } catch (e) { console.error(e); } }
     lastSkyUpdate = performance.now();
   }
   function moonPhaseName(a) {
@@ -333,8 +338,11 @@
     }
     if (poly.length >= 3) {
       ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
-      ctx.fillStyle = state.camera ? 'rgba(20, 40, 25, 0.35)' : pink() ? 'rgba(40, 12, 34, 0.94)' : 'rgba(14, 22, 18, 0.92)'; ctx.fill();
+      // see-through ground: everything below the horizon stays visible, just tinted
+      ctx.fillStyle = state.camera ? 'rgba(20, 40, 25, 0.25)' : pink() ? 'rgba(60, 16, 48, 0.5)' : 'rgba(20, 42, 30, 0.5)'; ctx.fill();
     }
+  }
+  function drawHorizon() {
     const pts = []; for (let az = 0; az <= 360; az += 5) pts.push(azAltToEnu(az, 0));
     ctx.strokeStyle = 'rgba(120, 200, 150, 0.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); polyline(pts); ctx.stroke();
     ctx.font = '600 14px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -365,7 +373,7 @@
       if (s.mag > limit) break;
       const p = project(s.enu); if (!p || p[0] < -5 || p[0] > W + 5 || p[1] < -5 || p[1] > H + 5) continue;
       const r = Math.max(0.7, Math.pow(6.8 - s.mag, 1.35) * 0.42) * sizeK;
-      ctx.globalAlpha = Math.max(0.35, Math.min(1, (limit + 1.2 - s.mag) / 3)) * (s.enu[2] < 0 ? 0.35 : 1) * (1 - dayDim * 0.9);
+      ctx.globalAlpha = Math.max(0.35, Math.min(1, (limit + 1.2 - s.mag) / 3)) * (s.enu[2] < 0 ? 0.6 : 1) * (1 - dayDim * 0.9);
       ctx.fillStyle = s.color;
       if (s.mag < 1.5) { ctx.shadowColor = s.color; ctx.shadowBlur = 8; }
       ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
@@ -382,7 +390,7 @@
       if (d.mag > limit && d !== state.target) continue;
       const p = project(d.enu); if (!onScreen(p, 10)) continue;
       const [x, y] = p, t = d.type;
-      ctx.globalAlpha = d.enu[2] < 0 ? 0.35 : 0.85;
+      ctx.globalAlpha = d.enu[2] < 0 ? 0.6 : 0.85;
       ctx.beginPath();
       if (t === 's' || t === 'e' || t === 'i' || t === 'sd') { ctx.strokeStyle = '#ff9f8a'; ctx.ellipse(x, y, 8, 4, -0.5, 0, Math.PI * 2); }
       else if (t === 'gc') { ctx.strokeStyle = '#ffd98a'; ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); }
@@ -440,7 +448,7 @@
       const pt = project(p.enu); if (!pt) continue;
       const big = p.name === 'Sun' || p.name === 'Moon';
       const rr = big ? Math.max(6, 0.53 * DEG * F / 2) : Math.max(2.5, 4.5 - p.mag * 0.6);
-      ctx.globalAlpha = p.alt < 0 ? 0.4 : 1;
+      ctx.globalAlpha = p.alt < 0 ? 0.65 : 1;
       if (p.name === 'Moon' && moonInfo) drawMoon(pt[0], pt[1], rr);
       else { ctx.fillStyle = PCOL[p.name]; ctx.shadowColor = PCOL[p.name]; ctx.shadowBlur = big ? 24 : 10; ctx.beginPath(); ctx.arc(pt[0], pt[1], rr, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.font = '600 12px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -455,7 +463,8 @@
     ctx.save();
     ctx.fillStyle = '#2a2a2e'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
     const k = Math.cos(moonInfo.phaseAng * DEG), side = moonInfo.phaseAng < 180 ? 1 : -1;
-    ctx.fillStyle = '#f2f0e6'; ctx.shadowColor = '#f2f0e6'; ctx.shadowBlur = 14;
+    const mc = SG.moonTint ? `rgb(${Math.round(242 - 70 * SG.moonTint)},${Math.round(240 - 150 * SG.moonTint)},${Math.round(230 - 170 * SG.moonTint)})` : '#f2f0e6';
+    ctx.fillStyle = mc; ctx.shadowColor = mc; ctx.shadowBlur = 14;
     ctx.beginPath(); ctx.arc(x, y, r, -Math.PI/2, Math.PI/2, side < 0);
     ctx.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI/2, -Math.PI/2, (k > 0) === (side > 0));
     ctx.fill(); ctx.restore();
@@ -466,16 +475,16 @@
     if (state.layers.labels) {
       ctx.font = '12px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left';
       const nameLimit = state.fov < 40 ? 3.5 : state.fov < 60 ? 2.4 : 1.8;
-      for (const v of visible) { const s = v.obj; if (s.kind !== 'star' || !s.name || s.mag > nameLimit || s.enu[2] < 0) continue; ctx.fillStyle = 'rgba(230, 236, 250, 0.8)'; ctx.fillText(s.name, v.x + 6, v.y - 7); }
+      for (const v of visible) { const s = v.obj; if (s.kind !== 'star' || !s.name || s.mag > nameLimit) continue; ctx.fillStyle = s.enu[2] < 0 ? 'rgba(210, 220, 240, 0.55)' : 'rgba(230, 236, 250, 0.8)'; ctx.fillText(s.name, v.x + 6, v.y - 7); }
     }
     if (state.layers.lines || state.layers.art || state.layers.labels) {
       ctx.font = '600 11px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center';
       for (const c of conLabels) {
         if (state.fov > 80 && c.rank > 1) continue;
         if (state.fov > 50 && c.rank > 2) continue;
-        if (c.enu[2] < -0.03) continue;
         const p = project(c.enu); if (!onScreen(p)) continue;
-        ctx.fillStyle = pink() ? 'rgba(255, 175, 215, 0.8)' : 'rgba(150, 180, 255, 0.7)'; ctx.fillText(c.name.toUpperCase(), p[0], p[1]);
+        const below = c.enu[2] < -0.03;
+        ctx.fillStyle = pink() ? `rgba(255, 175, 215, ${below ? 0.5 : 0.8})` : `rgba(150, 180, 255, ${below ? 0.45 : 0.7})`; ctx.fillText(c.name.toUpperCase(), p[0], p[1]);
         visible.push({ obj: c, x: p[0], y: p[1], label: true });
       }
     }
@@ -532,19 +541,23 @@
     F = (H / 2) / Math.tan(state.fov * DEG / 2);
     visible = [];
     skyBackground();
+    for (const f of SG.drawBack) f(ctx);
+    drawGround();
     drawArt();
     drawGrids();
     drawLines();
     drawDsos();
     drawStars();
-    drawGround();
+    drawHorizon();
     drawCorona();
     drawPlanets();
     drawMarks();
+    for (const f of SG.drawFront) f(ctx);
     drawLabels();
     drawSelection();
     drawTarget();
     if (pink()) drawSparkles();
+    for (const f of SG.onFrame) f();
     drawReticle();
     requestAnimationFrame(frame);
   }
@@ -552,7 +565,7 @@
   // ---------- names / info card ----------
   function bayerName(s) { return `${s.desig.split(' ')[0]} ${conById[s.con] ? conById[s.con].gen : s.con}`; }
   function displayName(o) {
-    if (o.kind === 'planet' || o.kind === 'con' || o.kind === 'mark') return o.name;
+    if (o.kind !== 'star' && o.kind !== 'dso') return o.name;
     if (o.kind === 'dso') return o.name || o.id;
     return o.name || (o.desig ? bayerName(o) : `Star (mag ${o.mag.toFixed(1)})`);
   }
@@ -598,6 +611,7 @@
   let cardToken = 0;
   function openCard(o) {
     if (o.kind === 'mark' && state.event) { openEventCard(state.event); return; }
+    if (SG.cards[o.kind]) { state.selected = o; cardToken++; const r = SG.cards[o.kind](o); $('cardBody').innerHTML = r.html; $('card').classList.add('open'); $('card').scrollTop = 0; if (r.bind) r.bind($('cardBody')); return; }
     state.selected = o;
     const { az, alt } = o.kind === 'planet' ? { az: o.az, alt: o.alt } : enuToAzAlt(o.enu);
     const pos = `<span>${compass(az)} · ${Math.round(az)}°</span><span>${alt >= 0 ? Math.round(alt) + '° up' : 'below horizon'}</span>`;
@@ -629,12 +643,14 @@
     }
     const titles = wikiTitles(o);
     h += `<div class="wiki" id="wiki"><span class="muted">Loading from Wikipedia…</span></div>`;
-    h += `<div class="cardActions"><button class="pill" id="pointBtn">◎ Point me there</button></div>`;
+    const extras = SG.cardExtras.map(f => f(o)).filter(Boolean);
+    h += `<div class="cardActions"><button class="pill" id="pointBtn">◎ Point me there</button>${extras.map(x => x.html).join('')}</div>`;
     $('cardBody').innerHTML = h;
     $('card').classList.add('open'); $('card').scrollTop = 0;
     const link = $('cardBody').querySelector('[data-con]');
     if (link) link.addEventListener('click', () => openCard(conLabels.find(c => c.id === link.dataset.con)));
     $('pointBtn').addEventListener('click', () => setTarget(o));
+    extras.forEach(x => x.bind && x.bind($('cardBody')));
     const tok = ++cardToken, fallback = titles[0] || displayName(o);
     wikiSummary(titles).then(w => {
       if (tok !== cardToken) return;
@@ -667,6 +683,8 @@
   ];
   const fold = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const altOf = (o) => o.kind === 'planet' ? o.alt : enuToAzAlt(o.enu).alt;
+  SG.addSearch = (o, keys, type, rank = 2) => searchIndex.push({ o, keys, type, rank });
+  SG.removeSearch = (pred) => { for (let i = searchIndex.length - 1; i >= 0; i--) if (pred(searchIndex[i].o)) searchIndex.splice(i, 1); };
   function runSearch(q) {
     const ul = $('findResults'); q = fold(q.trim());
     let res;
@@ -812,7 +830,7 @@
   });
 
   // ---------- panels / UI ----------
-  const PANELS = { timePanel: 'bTime', layersPanel: 'bLayers', findPanel: 'bFind', about: 'bAbout' };
+  const PANELS = { timePanel: 'bTime', layersPanel: 'bLayers', findPanel: 'bFind', about: 'bAbout', explorePanel: 'bExplore' };
   function closePanels() { for (const [p, b] of Object.entries(PANELS)) { $(p).classList.remove('open'); $(b).classList.remove('on'); } }
   function openPanel(id) {
     const wasOpen = $(id).classList.contains('open');
@@ -821,11 +839,21 @@
     $(id).classList.add('open'); $(PANELS[id]).classList.add('on');
     if (id === 'findPanel') { $('findInput').value = ''; runSearch(''); setTimeout(() => $('findInput').focus(), 50); }
     if (id === 'timePanel') { updateStatus(); syncPicker(); }
+    if (id === 'explorePanel') renderExplore();
   }
   Object.entries(PANELS).forEach(([p, b]) => $(b).addEventListener('click', () => openPanel(p)));
   $('findInput').addEventListener('input', (e) => runSearch(e.target.value));
   $('findInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = $('findResults').querySelector('li[data-i]'); if (li) li.click(); } });
 
+  function renderExplore() {
+    const box = $('exploreBody'); box.innerHTML = '';
+    for (const sec of SG.explore) {
+      const el = document.createElement('section'); el.className = 'xsec';
+      el.innerHTML = `<h3>${sec.title}</h3><div class="xbody"></div>`;
+      box.appendChild(el);
+      try { sec.render(el.querySelector('.xbody')); } catch (e) { console.error(e); el.querySelector('.xbody').textContent = 'Something went wrong here.'; }
+    }
+  }
   function renderToggles() {
     $('toggles').innerHTML = LAYERS.map(([k, label]) => `<button data-k="${k}" class="${state.layers[k] ? 'on' : ''}">${state.layers[k] ? '✓ ' : ''}${label}</button>`).join('');
     $('toggles').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.layers[b.dataset.k] = !state.layers[b.dataset.k]; save(); renderToggles(); }));
@@ -911,5 +939,8 @@
   setMode('drag'); updateSky(); updateStatus(); requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  Object.assign(SG, { A, DEG, state, stars, planets, dsos, conLabels, conName, conById, project, segment, polyline, toCam, onScreen, radecToEqj, azAltToEnu, enuToAzAlt, dot, cross, norm, esc, toast, setTarget, clearTarget, openCard, closeCard, closePanels, openPanel, now, updateSky, flyTo, displayName, compass, wikiSummary, goToEvent, backToNow, setMode, getLocation, altOf, renderExplore, lightYearLine, colorWord,
+    ctx: () => ctx, size: () => ({ W, H, F, DPR }), cam: () => cam, sunAlt: () => sunAlt, moon: () => moonInfo, addVisible: (obj, x, y, pri) => visible.push({ obj, x, y, pri }), pink, fmtLat, fmtLon, save });
+  for (const f of SG.onReady) { try { f(); } catch (e) { console.error(e); } }
   window.__sky = { goToEvent, backToNow, state, stars, planets, dsos, conLabels, openCard, setTarget, openPanel, runSearch };
 })();
