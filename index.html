@@ -87,6 +87,12 @@
   #history li:last-child { border-bottom: 0; }
   #history .yr { flex: none; width: 64px; color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
   #history .t { color: var(--muted); font-size: 12px; }
+  /* Zara's birthday theme */
+  #history li.pink { background: linear-gradient(90deg, rgba(255, 110, 190, 0.22), rgba(255, 110, 190, 0.04)); border-radius: 12px; border-bottom-color: transparent; margin-bottom: 4px; padding-left: 8px; }
+  #history li.pink .yr, #history li.pink b { color: #ff9ad0; }
+  body.pink { --accent: #ff8fcb; --panel: rgba(40, 10, 34, 0.84); --line: rgba(255, 160, 210, 0.22); }
+  body.pink #card { border-color: rgba(255, 143, 203, 0.55); box-shadow: 0 0 40px rgba(255, 110, 190, 0.25); }
+  body.pink #card h2 { color: #ffb3dc; }
   .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .toggles button { appearance: none; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px; }
   .toggles button.on { color: var(--text); border-color: rgba(255, 207, 110, 0.6); background: rgba(255, 207, 110, 0.1); }

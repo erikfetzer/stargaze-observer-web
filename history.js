@@ -4,6 +4,12 @@
 // mark: a temporary marker (e.g. a supernova that has since faded) at J2000 RA/Dec in degrees.
 window.SKY_HISTORY = [
   {
+    id: 'zara', theme: 'pink', tz: 'America/Denver', year: '2010', title: '✦ Zara\'s birthday ✦',
+    date: 'September 6, 2010, 9:00 pm', place: 'Denver, Colorado', lat: 39.74, lon: -104.99,
+    utc: [2010, 9, 7, 3, 0], target: { planet: 'Jupiter' }, fov: 60,
+    text: 'The sky over Denver on the night of September 6, 2010. Jupiter was rising in the east, just two weeks from its closest approach to Earth since 1963. Faint Uranus sat only about a degree beside it, close enough to share a binocular view. The Moon was almost new, so the sky was dark, with the Summer Triangle and the Milky Way overhead. Earlier that evening, brilliant Venus had glowed low in the west. Happy birthday, Zara. 💗'
+  },
+  {
     id: 'pyramids', julian: 'c. 2560 BC', year: '≈2560 BC', title: 'The pole star of the pyramid builders',
     date: 'Summer solstice, around 2560 BC', place: 'Giza, Egypt', lat: 29.98, lon: 31.13,
     utc: [-2559, 6, 21, 22, 0], target: { star: 'Thuban' }, fov: 80,

@@ -254,8 +254,14 @@
   function polyline(pts) { for (let i = 0; i < pts.length - 1; i++) { const s = segment(pts[i], pts[i+1]); if (s) { ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); } } }
   const onScreen = (p, m = 0) => !!p && p[0] >= -m && p[0] <= W + m && p[1] >= -m && p[1] <= H + m;
 
+  const pink = () => !!(state.event && state.event.theme === 'pink');
   function skyBackground() {
-    if (state.camera) { ctx.clearRect(0, 0, W, H); return; }
+    if (state.camera) { ctx.clearRect(0, 0, W, H); if (pink()) { ctx.fillStyle = 'rgba(255, 90, 170, 0.12)'; ctx.fillRect(0, 0, W, H); } return; }
+    if (pink()) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1c0820'); g.addColorStop(0.6, '#3a1036'); g.addColorStop(1, '#6a1f52');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return;
+    }
     const t = Math.max(0, Math.min(1, (sunAlt + 18) / 24)) * (1 - 0.93 * eclipse ** 3);
     const lerp = (a, b) => Math.round(a + (b - a) * t);
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -327,7 +333,7 @@
     }
     if (poly.length >= 3) {
       ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
-      ctx.fillStyle = state.camera ? 'rgba(20, 40, 25, 0.35)' : 'rgba(14, 22, 18, 0.92)'; ctx.fill();
+      ctx.fillStyle = state.camera ? 'rgba(20, 40, 25, 0.35)' : pink() ? 'rgba(40, 12, 34, 0.94)' : 'rgba(14, 22, 18, 0.92)'; ctx.fill();
     }
     const pts = []; for (let az = 0; az <= 360; az += 5) pts.push(azAltToEnu(az, 0));
     ctx.strokeStyle = 'rgba(120, 200, 150, 0.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); polyline(pts); ctx.stroke();
@@ -342,7 +348,7 @@
   function drawLines() {
     if (!state.layers.lines) return;
     const sel = state.selected && (state.selected.kind === 'con' ? state.selected.id : state.selected.con);
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(130, 170, 255, 0.38)'; ctx.beginPath();
+    ctx.lineWidth = 1; ctx.strokeStyle = pink() ? 'rgba(255, 150, 205, 0.5)' : 'rgba(130, 170, 255, 0.38)'; ctx.beginPath();
     const hi = [];
     for (const l of lines) { const s = segment(l.ea, l.eb); if (!s) continue; if (l.con === sel) { hi.push(s); continue; } ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); }
     ctx.stroke();
@@ -406,6 +412,19 @@
       visible.push({ obj: m, x, y, pri: 1 });
     }
   }
+  const sparkles = Array.from({ length: 28 }, () => ({ x: Math.random(), y: Math.random(), p: Math.random() * 6.28, s: 0.5 + Math.random() }));
+  function drawSparkles() {
+    const t = performance.now() / 900;
+    ctx.save(); ctx.fillStyle = '#ffc4e4';
+    for (const k of sparkles) {
+      const a = (Math.sin(t * k.s + k.p) + 1) / 2; if (a < 0.4) continue;
+      const x = k.x * W, y = k.y * H * 0.8, r = 2 + 3 * a;
+      ctx.globalAlpha = a * 0.7; ctx.beginPath();
+      ctx.moveTo(x, y - r * 2); ctx.quadraticCurveTo(x, y, x + r * 2, y); ctx.quadraticCurveTo(x, y, x, y + r * 2); ctx.quadraticCurveTo(x, y, x - r * 2, y); ctx.quadraticCurveTo(x, y, x, y - r * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   function drawCorona() {
     if (eclipse < 0.85) return;
     const p = project(planets[0].enu); if (!p) return;
@@ -456,7 +475,7 @@
         if (state.fov > 50 && c.rank > 2) continue;
         if (c.enu[2] < -0.03) continue;
         const p = project(c.enu); if (!onScreen(p)) continue;
-        ctx.fillStyle = 'rgba(150, 180, 255, 0.7)'; ctx.fillText(c.name.toUpperCase(), p[0], p[1]);
+        ctx.fillStyle = pink() ? 'rgba(255, 175, 215, 0.8)' : 'rgba(150, 180, 255, 0.7)'; ctx.fillText(c.name.toUpperCase(), p[0], p[1]);
         visible.push({ obj: c, x: p[0], y: p[1], label: true });
       }
     }
@@ -473,7 +492,7 @@
     const t = state.target; if (!t) return;
     const c = toCam(t.enu), margin = 40;
     const p = c[2] > NEAR ? proj(c) : null;
-    ctx.strokeStyle = '#ffcf6e'; ctx.fillStyle = '#ffcf6e'; ctx.lineWidth = 2;
+    const tc = pink() ? '#ff8fcb' : '#ffcf6e'; ctx.strokeStyle = tc; ctx.fillStyle = tc; ctx.lineWidth = 2;
     if (p && p[0] > margin && p[0] < W - margin && p[1] > margin + 40 && p[1] < H - margin - 80) {
       const pulse = 18 + 5 * Math.sin(performance.now() / 250);
       ctx.beginPath(); ctx.arc(p[0], p[1], pulse, 0, Math.PI*2); ctx.stroke();
@@ -524,6 +543,7 @@
     drawLabels();
     drawSelection();
     drawTarget();
+    if (pink()) drawSparkles();
     drawReticle();
     requestAnimationFrame(frame);
   }
@@ -705,6 +725,7 @@
   function goToEvent(ev) {
     if (!state.event) state.home = { lat: state.lat, lon: state.lon, locLabel: state.locLabel, locReal: state.locReal };
     state.event = ev;
+    document.body.classList.toggle('pink', ev.theme === 'pink');
     state.lat = ev.lat; state.lon = ev.lon; state.locLabel = ev.place;
     state.baseTime = utcMs(ev.utc); state.timeOffsetMin = 0; $('timeSlider').value = 0;
     marks = ev.mark ? [{ kind: 'mark', name: ev.mark.name, eqj: radecToEqj(ev.mark.ra, ev.mark.dec), enu: [0,0,0] }] : [];
@@ -728,7 +749,7 @@
   function backToNow() {
     state.baseTime = null; state.timeOffsetMin = 0; $('timeSlider').value = 0;
     if (state.event && state.home) Object.assign(state, state.home);
-    state.event = null; marks = []; clearTarget();
+    state.event = null; marks = []; clearTarget(); document.body.classList.remove('pink');
     updateSky(); updateStatus(); syncPicker();
   }
   function syncPicker() {
@@ -743,13 +764,13 @@
     const d = new Date(2000, mo - 1, da, h, mi); d.setFullYear(y);
     if (isNaN(d)) { toast('That date didn\'t work'); return; }
     if (state.event && state.home) Object.assign(state, state.home);
-    state.event = null; marks = [];
+    state.event = null; marks = []; document.body.classList.remove('pink');
     state.baseTime = d.getTime(); state.timeOffsetMin = 0; $('timeSlider').value = 0;
     updateSky(); updateStatus();
     toast(`Showing the sky for ${d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`);
   }
   function renderHistory() {
-    $('history').innerHTML = HIST.map((ev, i) => `<li data-i="${i}"><span class="yr">${esc(ev.year)}</span><span><b>${esc(ev.title)}</b><br><span class="t">${esc(ev.place)}</span></span></li>`).join('');
+    $('history').innerHTML = HIST.map((ev, i) => `<li data-i="${i}"${ev.theme ? ` class="${ev.theme}"` : ''}><span class="yr">${esc(ev.year)}</span><span><b>${esc(ev.title)}</b><br><span class="t">${esc(ev.place)}</span></span></li>`).join('');
     $('history').querySelectorAll('li').forEach(li => li.addEventListener('click', () => goToEvent(HIST[+li.dataset.i])));
   }
 
