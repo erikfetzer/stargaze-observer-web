@@ -1,0 +1,58 @@
+// "Everything Stargaze can do" — a feature tour modal with Try-it buttons.
+(() => {
+  'use strict';
+  const SG = window.SG; if (!SG) return;
+  const T = [
+    ['The basics', [
+      ['◎', 'Point at the sky', 'Hold your phone up and the stars, planets and constellations in front of you appear on screen. If things look a little shifted, drag sideways to line up a star you know (phone compasses can be off by 5–15°).', 'point'],
+      ['☝', 'Tap anything', 'Every star, planet, constellation and galaxy has a card: what it is, how far away, how long its light has been travelling, plus a live Wikipedia summary and photo.', null],
+      ['⌕', 'Find', 'Search for a planet, star, constellation, galaxy, meteor shower or the Space Station. An arrow on the screen edge points the way, with a pulsing ring once you\'re on it.', 'panel:findPanel'],
+      ['✦', 'Layers', 'Constellation lines and artwork, names, deep-sky objects, the Milky Way, meteor radiants, space stations, plus alt/az and equatorial grids for the astronomers. The camera view lives here too.', 'panel:layersPanel'],
+      ['●', 'Night vision', 'Turns everything red so your eyes stay adjusted to the dark.', 'click:bNight'],
+    ]],
+    ['Travel through time', [
+      ['◷', 'Any date, any time', 'Pick a date and time to see that night\'s sky: a birthday, an anniversary, the night someone was born. Fine-tune by ±12 hours, and see local, UTC and sidereal time.', 'panel:timePanel'],
+      ['📜', 'Moments in history', 'Jump to real skies at real places: the pyramid builders\' pole star, the supernova of 1054, Galileo\'s first look at Jupiter\'s moons, the Titanic\'s starry night, Apollo 11, the great eclipses… and Zara\'s birthday, in pink.', 'panel:timePanel:history'],
+    ]],
+    ['Explore', [
+      ['☾', 'Tonight', 'Is tonight good for stargazing? A score from the cloud forecast, moonlight and darkness, with the best hours to go out.', 'explore:Tonight'],
+      ['∞', 'Mysteries of the Universe', 'Dark matter, black holes, the Big Bang, aliens, the Wow! signal, stardust and more, explained for curious kids, with a button to find each one in the sky.', 'explore:Mysteries of the Universe'],
+      ['🏅', 'Quests & badges', 'Star-hop like a navigator: find Orion, follow his belt to Sirius, use the Big Dipper to find Polaris, go on a deep-sky safari. Finish a quest to earn a badge.', 'explore:Quests'],
+      ['🌌', 'Deep sky up tonight', 'The best galaxies, star clusters and nebulae well placed right now, marked as naked-eye, binocular or telescope targets.', 'explore:Deep sky up tonight'],
+      ['☄', 'Meteor showers', 'Every major shower with a countdown. When one is active, its radiant appears in the sky and shooting stars streak out of it.', 'explore:Meteor showers'],
+      ['🛰', 'Space stations', 'Watch the ISS, China\'s Tiangong and Hubble fly over live, with upcoming bright passes and a button to jump to the next one.', 'explore:Space stations'],
+      ['◐', 'Eclipses', 'The next solar and lunar eclipses you can see from where you are. During a lunar eclipse the Moon turns coppery red.', 'explore:Next eclipses from here'],
+    ]],
+    ['Just for you', [
+      ['🎂', 'Your light-year star', 'Enter a birthday to find the star whose light left it the year you were born and is reaching Earth about now. Also: where the Sun really was the day you were born (spoiler: probably not your horoscope sign).', 'explore:For you'],
+      ['♥', 'Name a star', 'Tap any star and give it a name, like "Our star." It gets a pink label in the sky and shows up in search.', 'explore:Your named stars'],
+      ['↗', 'Share a sky', 'Send a link that opens Stargaze to an exact date, place and view, with a note.', 'explore:Share this sky'],
+      ['⤓', 'Install & offline', 'Add Stargaze to your home screen (Share → Add to Home Screen on iPhone, or the install prompt on Android). It works offline at dark sites with no signal.', null],
+    ]],
+  ];
+  const esc = SG.esc;
+  const el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Everything Stargaze can do');
+  el.innerHTML = `<div class="wrap"><div class="head"><img src="logo.svg" alt="Stargaze" class="logo"><button class="x" aria-label="Close">✕</button></div>
+    <h2>Everything Stargaze can do</h2><p class="lede">A pocket window to the night sky, for stargazers of every age. Tap <b>Try it</b> on anything below.</p>
+    ${T.map(([g, items]) => `<div class="grp">${esc(g.toUpperCase())}</div><div class="grid">${items.map(([ic, t, d, act]) => `<div class="f"><span class="ic">${ic}</span><b>${esc(t)}</b><p>${esc(d)}</p>${act ? `<button class="pill" data-act="${esc(act)}">Try it →</button>` : ''}</div>`).join('')}</div>`).join('')}
+    <div class="foot"><p>Open source on <a href="https://github.com/erikfetzer/stargaze-observer-web" target="_blank" rel="noopener" style="color:var(--accent)">GitHub</a> · data from d3-celestial, Stellarium, Astronomy Engine, CelesTrak, Open-Meteo and Wikipedia</p><p class="dedic">✦ Built by Dad for Zara ✦</p></div></div>`;
+  document.body.appendChild(el);
+  const close = () => el.classList.remove('open');
+  const open = () => { SG.closePanels(); SG.closeCard(); el.classList.add('open'); el.scrollTop = 0; };
+  el.querySelector('.x').onclick = close;
+  el.addEventListener('click', (e) => { if (e.target === el) close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', open));
+  el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+    const [kind, a, c] = b.dataset.act.split(':');
+    close();
+    const start = document.getElementById('start'); if (start) start.querySelector('#goExplore').click();
+    setTimeout(() => {
+      if (kind === 'point') document.getElementById('bSensors').click();
+      else if (kind === 'click') document.getElementById(a).click();
+      else if (kind === 'panel') { SG.openPanel(a); if (c) { const t = document.getElementById(c); if (t) t.scrollIntoView({ block: 'start' }); } }
+      else if (kind === 'explore') { SG.openPanel('explorePanel'); setTimeout(() => { const h = [...document.querySelectorAll('#exploreBody h3')].find(x => x.textContent === a); if (h) h.scrollIntoView({ block: 'start' }); }, 60); }
+    }, 60);
+  }));
+  SG.openTour = open;
+})();
