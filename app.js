@@ -22,7 +22,7 @@
   ];
   const state = {
     lat: 39.7392, lon: -104.9903, locLabel: 'Denver (default)', locReal: false,
-    timeOffsetMin: 0,
+    timeOffsetMin: 0, baseTime: null, event: null, home: null,
     mode: 'drag',            // 'sensors' | 'drag'
     camera: false, night: false,
     layers: Object.fromEntries(LAYERS.map(l => [l[0], l[2]])),
@@ -51,7 +51,7 @@
   const enuToAzAlt = (v) => ({ az: (Math.atan2(v[0], v[1]) / DEG + 360) % 360, alt: Math.asin(Math.max(-1, Math.min(1, v[2]))) / DEG });
   const radecToEqj = (raDeg, decDeg) => [Math.cos(decDeg*DEG)*Math.cos(raDeg*DEG), Math.cos(decDeg*DEG)*Math.sin(raDeg*DEG), Math.sin(decDeg*DEG)];
   const compass = (az) => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(az / 22.5) % 16];
-  const now = () => new Date(Date.now() + state.timeOffsetMin * 60000);
+  const now = () => new Date((state.baseTime ?? Date.now()) + state.timeOffsetMin * 60000);
   const pad = (n) => String(n).padStart(2, '0');
   let toastT; const toast = (msg, ms = 2200) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); };
 
@@ -91,6 +91,7 @@
   const PCOL = { Sun: '#ffe9a8', Moon: '#f2f0e6', Mercury: '#d8cfc0', Venus: '#fff6dc', Mars: '#ff9a6b', Jupiter: '#f3dcb4', Saturn: '#efd9a0', Uranus: '#bfe9ef', Neptune: '#9db8ff' };
   const DSO_TYPE = { s: 'Spiral galaxy', sd: 'Galaxy', e: 'Elliptical galaxy', i: 'Irregular galaxy', gc: 'Globular cluster', oc: 'Open cluster', en: 'Emission nebula', rn: 'Reflection nebula', sfr: 'Star-forming nebula', pn: 'Planetary nebula', snr: 'Supernova remnant', pos: 'Star field' };
   const dsos = X.dsos.map(d => ({ kind: 'dso', ...d, eqj: radecToEqj(d.ra, d.dec), enu: [0,0,0] }));
+  let marks = []; // temporary markers for history events (e.g. faded supernovae)
   const art = Object.entries(X.art).map(([id, a]) => ({ id, src: a.f, anchors: a.a.map(([ra, dec, px, py]) => ({ eqj: radecToEqj(ra, dec), enu: [0,0,0], px, py })), img: null, ready: false }));
 
   // grids
@@ -104,6 +105,7 @@
   { const eps = 23.4393 * DEG, pl = []; for (let l = 0; l <= 360; l += 4) pl.push([Math.cos(l*DEG), Math.sin(l*DEG)*Math.cos(eps), Math.sin(l*DEG)*Math.sin(eps)]); eqLine(pl, { ecliptic: true }); }
 
   // ---------- sky update (positions), ~1 Hz ----------
+  let eclipse = 0;
   let sunAlt = -30, lastSkyUpdate = 0, moonInfo = null, lstHours = 0;
   function updateSky() {
     const date = now();
@@ -121,6 +123,7 @@
     for (const l of lines) { toEnu(l.a, l.ea); toEnu(l.b, l.eb); }
     for (const c of conLabels) toEnu(c.eqj, c.enu);
     for (const d of dsos) toEnu(d.eqj, d.enu);
+    for (const m of marks) toEnu(m.eqj, m.enu);
     for (const a of art) for (const an of a.anchors) toEnu(an.eqj, an.enu);
     for (const g of eqGrid) g.eqj.forEach((v, i) => toEnu(v, g.enu[i]));
     for (const p of planets) {
@@ -132,6 +135,7 @@
       try { p.mag = A.Illumination(body, time).mag; } catch (e) { p.mag = p.name === 'Sun' ? -26.7 : 0; }
     }
     sunAlt = planets[0].alt;
+    { const sp = Math.acos(Math.max(-1, Math.min(1, dot(planets[0].enu, planets[1].enu)))) / DEG; eclipse = sunAlt > -2 ? Math.max(0, Math.min(1, (0.56 - sp) / 0.5)) : 0; }
     moonInfo = { phaseAng: A.MoonPhase(time), frac: A.Illumination(A.Body.Moon, time).phase_fraction };
     lstHours = ((A.SiderealTime(time) + state.lon / 15) % 24 + 24) % 24;
     lastSkyUpdate = performance.now();
@@ -218,7 +222,8 @@
   }
   function flyTo(v) {
     const { az, alt } = enuToAzAlt(v);
-    anim = { t0: performance.now(), y0: state.yaw, p0: state.pitch, yaw: az, pitch: Math.max(-30, Math.min(85, alt)) };
+    // aim a little below the object so it sits in the upper part of the screen, clear of the info card
+    anim = { t0: performance.now(), y0: state.yaw, p0: state.pitch, yaw: az, pitch: Math.max(-30, Math.min(85, alt - state.fov * 0.2)) };
   }
 
   // ---------- rendering ----------
@@ -251,7 +256,7 @@
 
   function skyBackground() {
     if (state.camera) { ctx.clearRect(0, 0, W, H); return; }
-    const t = Math.max(0, Math.min(1, (sunAlt + 18) / 24));
+    const t = Math.max(0, Math.min(1, (sunAlt + 18) / 24)) * (1 - 0.93 * eclipse ** 3);
     const lerp = (a, b) => Math.round(a + (b - a) * t);
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, `rgb(${lerp(5,40)},${lerp(7,90)},${lerp(13,170)})`);
@@ -349,7 +354,7 @@
     const zoomBoost = Math.max(0, (70 - state.fov) / 40);
     const limit = (state.camera ? 4.8 : 6.0) + zoomBoost;
     const sizeK = Math.max(0.8, Math.min(1.8, 70 / state.fov));
-    const dayDim = Math.max(0, Math.min(1, (sunAlt + 2) / 8));
+    const dayDim = Math.max(0, Math.min(1, (sunAlt + 2) / 8)) * (1 - 0.9 * eclipse ** 3);
     for (const s of stars) {
       if (s.mag > limit) break;
       const p = project(s.enu); if (!p || p[0] < -5 || p[0] > W + 5 || p[1] < -5 || p[1] > H + 5) continue;
@@ -380,13 +385,38 @@
       else if (t === 'pos') { ctx.strokeStyle = '#d9c8ff'; ctx.moveTo(x - 9, y); ctx.lineTo(x - 3, y); ctx.moveTo(x + 3, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y - 3); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 9); }
       else { ctx.strokeStyle = '#8fe3aa'; ctx.rect(x - 6, y - 6, 12, 12); }
       ctx.stroke(); ctx.setLineDash([]);
-      if (state.layers.labels && (d.name || state.fov < 50)) { ctx.fillStyle = 'rgba(255, 215, 190, 0.8)'; ctx.fillText(d.name || d.id, x + 11, y); }
+      if (state.layers.labels && (d.name || state.fov < 50) && !marks.some(m => dot(m.eqj, d.eqj) > 0.9995)) { ctx.fillStyle = 'rgba(255, 215, 190, 0.8)'; ctx.fillText(d.name || d.id, x + 11, y); }
       ctx.globalAlpha = 1;
       visible.push({ obj: d, x, y });
     }
   }
 
+  function drawMarks() {
+    for (const m of marks) {
+      const p = project(m.enu); if (!p) continue;
+      const [x, y] = p, t = performance.now() / 600;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 22);
+      g.addColorStop(0, 'rgba(255,250,230,1)'); g.addColorStop(0.25, 'rgba(255,220,150,0.7)'); g.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,235,190,0.8)'; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4 + t * 0.1; const L = k % 2 ? 16 : 26; ctx.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); }
+      ctx.stroke();
+      ctx.font = '600 12px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe3a8'; ctx.fillText(m.name, x + 24, y);
+      visible.push({ obj: m, x, y, pri: 1 });
+    }
+  }
+  function drawCorona() {
+    if (eclipse < 0.85) return;
+    const p = project(planets[0].enu); if (!p) return;
+    const r = Math.max(6, 0.53 * DEG * F / 2), a = (eclipse - 0.85) / 0.15;
+    const g = ctx.createRadialGradient(p[0], p[1], r * 0.9, p[0], p[1], r * 3.2);
+    g.addColorStop(0, `rgba(255,255,245,${0.9 * a})`); g.addColorStop(0.35, `rgba(220,230,255,${0.35 * a})`); g.addColorStop(1, 'rgba(200,210,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r * 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+
   function drawPlanets() {
+    const placed = [];
     for (const p of planets) {
       const pt = project(p.enu); if (!pt) continue;
       const big = p.name === 'Sun' || p.name === 'Moon';
@@ -395,7 +425,9 @@
       if (p.name === 'Moon' && moonInfo) drawMoon(pt[0], pt[1], rr);
       else { ctx.fillStyle = PCOL[p.name]; ctx.shadowColor = PCOL[p.name]; ctx.shadowBlur = big ? 24 : 10; ctx.beginPath(); ctx.arc(pt[0], pt[1], rr, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.font = '600 12px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = PCOL[p.name]; ctx.fillText(p.name, pt[0] + rr + 6, pt[1]);
+      let ly = pt[1]; while (placed.some(q => Math.abs(q[0] - pt[0]) < 70 && Math.abs(q[1] - ly) < 14)) ly += 15;
+      placed.push([pt[0], ly]);
+      ctx.fillStyle = PCOL[p.name]; ctx.fillText(p.name, pt[0] + rr + 6, ly);
       ctx.globalAlpha = 1;
       visible.push({ obj: p, x: pt[0], y: pt[1], pri: 1 });
     }
@@ -486,7 +518,9 @@
     drawDsos();
     drawStars();
     drawGround();
+    drawCorona();
     drawPlanets();
+    drawMarks();
     drawLabels();
     drawSelection();
     drawTarget();
@@ -497,7 +531,7 @@
   // ---------- names / info card ----------
   function bayerName(s) { return `${s.desig.split(' ')[0]} ${conById[s.con] ? conById[s.con].gen : s.con}`; }
   function displayName(o) {
-    if (o.kind === 'planet' || o.kind === 'con') return o.name;
+    if (o.kind === 'planet' || o.kind === 'con' || o.kind === 'mark') return o.name;
     if (o.kind === 'dso') return o.name || o.id;
     return o.name || (o.desig ? bayerName(o) : `Star (mag ${o.mag.toFixed(1)})`);
   }
@@ -542,6 +576,7 @@
 
   let cardToken = 0;
   function openCard(o) {
+    if (o.kind === 'mark' && state.event) { openEventCard(state.event); return; }
     state.selected = o;
     const { az, alt } = o.kind === 'planet' ? { az: o.az, alt: o.alt } : enuToAzAlt(o.enu);
     const pos = `<span>${compass(az)} · ${Math.round(az)}°</span><span>${alt >= 0 ? Math.round(alt) + '° up' : 'below horizon'}</span>`;
@@ -568,6 +603,7 @@
       h += `<h2>${esc(o.name)}</h2><div class="sub">${o.name === 'Sun' ? 'Star' : o.name === 'Moon' ? (moonInfo ? `${moonPhaseName(moonInfo.phaseAng)} · ${Math.round(moonInfo.frac*100)}% lit` : 'Moon') : 'Planet'}</div>`;
       h += `<div class="facts"><span>mag ${o.mag.toFixed(1)}</span>${pos}${o.name !== 'Moon' && o.name !== 'Sun' ? `<span>${o.distAu.toFixed(2)} AU away</span>` : ''}</div>`;
       h += `<p>${esc(INS.planets[o.name] || '')}</p>`;
+      if (o.name === 'Sun' && eclipse > 0.2) h += `<p class="light">${eclipse > 0.97 ? 'Total solar eclipse in progress: the Moon completely covers the Sun.' : 'The Moon is passing in front of the Sun: a solar eclipse.'}</p>`;
       if (o.name !== 'Sun' && o.name !== 'Moon') { const min = o.distAu * 8.317; h += `<p class="light">Sunlight bouncing off it takes ${min < 60 ? Math.round(min) + ' minutes' : (min/60).toFixed(1) + ' hours'} to reach you.</p>`; }
     }
     const titles = wikiTitles(o);
@@ -629,14 +665,93 @@
     }).join('') : `<li><span class="t">${q ? 'No matches' : 'Try Jupiter, Orion, Andromeda or Vega'}</span></li>`);
     ul.querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', () => { const o = res[+li.dataset.i].o; closePanels(); setTarget(o); openCard(o); }));
   }
-  function setTarget(o) {
+  function clearTarget() { state.target = null; $('target').classList.remove('on'); }
+  function setTarget(o, quiet) {
     state.target = o;
     const t = $('target'); t.textContent = `◎ ${displayName(o)}  ✕`; t.classList.add('on');
     if (state.mode === 'drag') flyTo(o.enu);
+    if (quiet) return;
     if (altOf(o) < 0) toast(`${displayName(o)} is below the horizon right now`, 3000);
     else if (state.mode === 'sensors') toast(`Follow the arrow to ${displayName(o)}`);
   }
-  $('target').addEventListener('click', () => { state.target = null; $('target').classList.remove('on'); });
+  $('target').addEventListener('click', clearTarget);
+
+
+  // ---------- dates & history ----------
+  const HIST = window.SKY_HISTORY || [];
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const yearStr = (y) => y > 0 ? String(y) : `${1 - y} BC`;
+  function utcMs(a) { const d = new Date(Date.UTC(2000, a[1] - 1, a[2], a[3], a[4])); d.setUTCFullYear(a[0]); return d.getTime(); }
+  // local mean solar time at the observer's longitude (used for historical moments, before time zones)
+  function solarParts(d) { const t = new Date(d.getTime() + state.lon / 15 * 3600000); return { y: t.getUTCFullYear(), mo: t.getUTCMonth(), da: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes() }; }
+  function fmtSolar(d, withTime = true) {
+    const p = solarParts(d), h12 = ((p.h + 11) % 12) + 1;
+    return `${MONTHS[p.mo]} ${p.da}, ${yearStr(p.y)}` + (withTime ? `, ${h12}:${pad(p.mi)} ${p.h < 12 ? 'am' : 'pm'}` : '');
+  }
+  function fmtEvent(d, ev) {
+    if (ev.tz) return d.toLocaleString([], { timeZone: ev.tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    if (ev.offsetH !== undefined) { const t = new Date(d.getTime() + ev.offsetH * 3600000); const h = t.getUTCHours(); return `${MONTHS[t.getUTCMonth()]} ${t.getUTCDate()}, ${yearStr(t.getUTCFullYear())}, ${((h + 11) % 12) + 1}:${pad(t.getUTCMinutes())} ${h < 12 ? 'am' : 'pm'} ship's time`; }
+    return fmtSolar(d) + ' local solar time';
+  }
+  function resolveTarget(ev) {
+    const t = ev.target || {};
+    if (t.planet) return planets.find(p => p.name === t.planet);
+    if (t.star) return stars.find(x => x.name === t.star);
+    if (t.dso) return dsos.find(x => x.id === t.dso);
+    if (t.con) return conLabels.find(x => x.id === t.con);
+    if (t.mark) return marks[0];
+    return null;
+  }
+  function goToEvent(ev) {
+    if (!state.event) state.home = { lat: state.lat, lon: state.lon, locLabel: state.locLabel, locReal: state.locReal };
+    state.event = ev;
+    state.lat = ev.lat; state.lon = ev.lon; state.locLabel = ev.place;
+    state.baseTime = utcMs(ev.utc); state.timeOffsetMin = 0; $('timeSlider').value = 0;
+    marks = ev.mark ? [{ kind: 'mark', name: ev.mark.name, eqj: radecToEqj(ev.mark.ra, ev.mark.dec), enu: [0,0,0] }] : [];
+    updateSky();
+    if (ev.fov && state.mode === 'drag') state.fov = ev.fov;
+    const tg = resolveTarget(ev);
+    if (tg) setTarget(tg, true);
+    else { clearTarget(); if (ev.view && state.mode === 'drag') flyTo(azAltToEnu(ev.view.az, ev.view.alt)); }
+    closePanels(); openEventCard(ev); updateStatus();
+  }
+  function openEventCard(ev) {
+    state.selected = null; cardToken++;
+    const tg = resolveTarget(ev);
+    $('cardBody').innerHTML = `<h2>${esc(ev.title)}</h2><div class="sub">${esc(ev.date)} · ${esc(ev.place)}</div><p>${esc(ev.text)}</p>
+      <div class="cardActions">${tg ? `<button class="pill" id="evPoint">◎ Point me there</button>` : ''}${tg && tg.kind !== 'mark' ? `<button class="pill" id="evMore">About ${esc(displayName(tg))}</button>` : ''}<button class="pill" id="evBack">↺ Back to now</button></div>`;
+    $('card').classList.add('open'); $('card').scrollTop = 0;
+    if (tg) $('evPoint').addEventListener('click', () => setTarget(tg));
+    if ($('evMore')) $('evMore').addEventListener('click', () => openCard(tg));
+    $('evBack').addEventListener('click', () => { backToNow(); closeCard(); });
+  }
+  function backToNow() {
+    state.baseTime = null; state.timeOffsetMin = 0; $('timeSlider').value = 0;
+    if (state.event && state.home) Object.assign(state, state.home);
+    state.event = null; marks = []; clearTarget();
+    updateSky(); updateStatus(); syncPicker();
+  }
+  function syncPicker() {
+    const d = now();
+    $('pickDate').value = `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    $('pickTime').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function applyPicker() {
+    const dv = $('pickDate').value, tv = $('pickTime').value || '21:00';
+    if (!dv) { toast('Pick a date first'); return; }
+    const [y, mo, da] = dv.split('-').map(Number), [h, mi] = tv.split(':').map(Number);
+    const d = new Date(2000, mo - 1, da, h, mi); d.setFullYear(y);
+    if (isNaN(d)) { toast('That date didn\'t work'); return; }
+    if (state.event && state.home) Object.assign(state, state.home);
+    state.event = null; marks = [];
+    state.baseTime = d.getTime(); state.timeOffsetMin = 0; $('timeSlider').value = 0;
+    updateSky(); updateStatus();
+    toast(`Showing the sky for ${d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`);
+  }
+  function renderHistory() {
+    $('history').innerHTML = HIST.map((ev, i) => `<li data-i="${i}"><span class="yr">${esc(ev.year)}</span><span><b>${esc(ev.title)}</b><br><span class="t">${esc(ev.place)}</span></span></li>`).join('');
+    $('history').querySelectorAll('li').forEach(li => li.addEventListener('click', () => goToEvent(HIST[+li.dataset.i])));
+  }
 
   // ---------- input: drag / pinch / tap ----------
   const ptrs = new Map(); let dragStart = null, pinchStart = null, moved = false;
@@ -683,7 +798,7 @@
     closeCard();
     $(id).classList.add('open'); $(PANELS[id]).classList.add('on');
     if (id === 'findPanel') { $('findInput').value = ''; runSearch(''); setTimeout(() => $('findInput').focus(), 50); }
-    if (id === 'timePanel') updateStatus();
+    if (id === 'timePanel') { updateStatus(); syncPicker(); }
   }
   Object.entries(PANELS).forEach(([p, b]) => $(b).addEventListener('click', () => openPanel(p)));
   $('findInput').addEventListener('input', (e) => runSearch(e.target.value));
@@ -705,25 +820,28 @@
   const fmtLon = (v) => `${Math.abs(v).toFixed(3)}° ${v >= 0 ? 'E' : 'W'}`;
   function updateStatus() {
     const d = now();
-    const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    $('status').innerHTML = `<b>${esc(t)}</b>${state.timeOffsetMin ? ' (shifted)' : ''} · ${esc(state.locLabel)}`;
+    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.baseTime !== null ? d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('status').innerHTML = `<b>${esc(t)}</b>${state.timeOffsetMin && state.baseTime === null ? ' (shifted)' : ''} · ${esc(state.locLabel)}`;
+    $('timeLive').textContent = state.event ? `History: ${state.event.title}` : state.baseTime !== null ? 'Custom date (clock paused)' : 'Live';
+    $('timeNow').style.display = (state.baseTime !== null || state.timeOffsetMin) ? '' : 'none';
     const m = state.timeOffsetMin;
-    $('timeLabel').textContent = m === 0 ? 'Now' : `${m > 0 ? '+' : '−'}${Math.floor(Math.abs(m)/60)}h ${Math.abs(m)%60}m`;
+    $('timeLabel').textContent = m === 0 ? '±0' : `${m > 0 ? '+' : '−'}${Math.floor(Math.abs(m)/60)}h ${Math.abs(m)%60}m`;
     if (!$('timePanel').classList.contains('open')) return;
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    const local = d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
-    const utc = `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+    const local = state.event ? fmtEvent(d, state.event) : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    if (state.event) tz = state.event.tz || (state.event.offsetH !== undefined ? 'Ship\'s time' : 'Local solar time (before time zones)');
+    const utc = `${yearStr(d.getUTCFullYear())}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
     const lst = `${pad(Math.floor(lstHours))}h ${pad(Math.floor((lstHours % 1) * 60))}m`;
     const jd = (d.getTime() / 86400000 + 2440587.5).toFixed(4);
     const sky = sunAlt > 0 ? 'Daylight' : sunAlt > -6 ? 'Civil twilight' : sunAlt > -12 ? 'Nautical twilight' : sunAlt > -18 ? 'Astronomical twilight' : 'Full dark';
     const rows = [
-      ['Local', local], ['Time zone', tz], ['UTC', utc], ['Local sidereal', lst], ['Julian date', jd],
+      ['Local', local], ['Time zone', tz], ...(state.event && state.event.julian ? [['Calendar', `${state.event.julian} in the Julian calendar used then`]] : []), ['UTC', utc], ['Local sidereal', lst], ['Julian date', jd],
       ['Latitude', fmtLat(state.lat)], ['Longitude', fmtLon(state.lon)],
       ['Sky', `${sky} (Sun ${Math.round(sunAlt)}°)`],
       ['Moon', moonInfo ? `${moonPhaseName(moonInfo.phaseAng)}, ${Math.round(moonInfo.frac * 100)}% lit` : '—'],
     ];
     $('timeInfo').innerHTML = rows.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
-    $('locNote').textContent = state.locReal ? 'Using your location' : 'Default location: Denver';
+    $('locNote').textContent = state.event ? `Viewing from ${state.event.place}` : state.locReal ? 'Using your location' : 'Default location: Denver';
   }
   setInterval(updateStatus, 1000);
 
@@ -739,8 +857,8 @@
   function getLocation(quiet) {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((p) => {
-      state.lat = p.coords.latitude; state.lon = p.coords.longitude; state.locReal = true;
-      state.locLabel = `${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°`;
+      const loc = { lat: p.coords.latitude, lon: p.coords.longitude, locReal: true, locLabel: `${p.coords.latitude.toFixed(2)}°, ${p.coords.longitude.toFixed(2)}°` };
+      if (state.event) state.home = loc; else Object.assign(state, loc);
       updateSky(); updateStatus();
     }, () => { if (!quiet) toast('Location unavailable — showing the sky from Denver', 3000); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
   }
@@ -762,12 +880,14 @@
   $('bCamera').addEventListener('click', () => { closePanels(); toggleCamera(); });
   $('bNight').addEventListener('click', () => { state.night = !state.night; document.body.classList.toggle('night', state.night); $('bNight').classList.toggle('on', state.night); save(); });
   $('timeSlider').addEventListener('input', (e) => { state.timeOffsetMin = +e.target.value; updateSky(); updateStatus(); });
-  $('timeNow').addEventListener('click', () => { state.timeOffsetMin = 0; $('timeSlider').value = 0; updateSky(); updateStatus(); });
+  $('timeNow').addEventListener('click', () => { backToNow(); closeCard(); });
+  $('pickGo').addEventListener('click', applyPicker);
+  renderHistory();
   $('locBtn').addEventListener('click', () => getLocation(false));
   if (state.night) { document.body.classList.add('night'); $('bNight').classList.add('on'); }
 
   setMode('drag'); updateSky(); updateStatus(); requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  window.__sky = { state, stars, planets, dsos, conLabels, openCard, setTarget, openPanel, runSearch };
+  window.__sky = { goToEvent, backToNow, state, stars, planets, dsos, conLabels, openCard, setTarget, openPanel, runSearch };
 })();

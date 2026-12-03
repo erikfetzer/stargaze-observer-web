@@ -21,6 +21,8 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 - Point mode (motion sensors and compass) or drag mode; pinch or scroll to zoom
 - Find: search planets, stars, constellations and deep-sky objects. An arrow points you to the result, and in drag mode the view flies to it.
 - Layers: constellation lines, Stellarium constellation art (Johan Meuris, Free Art License), names, deep-sky objects (all 110 Messier objects plus showpieces like Omega Centauri and the Magellanic Clouds), alt/az grid, equatorial grid and ecliptic
+- Date picker: see the sky for any date and time (a birthday, an anniversary) from your location
+- Moments in history (`history.js`): 13 real skies at real places, including the pyramid builders' pole star, the 1054 supernova, Galileo's first look at Jupiter's moons, the Titanic's starry night, Apollo 11 and the 2017 and 2024 eclipses (the sky darkens and the corona appears). Positions were checked against Astronomy Engine; Julian-calendar dates are labelled as such.
 - Info cards with hand-written notes, light-travel time and a live Wikipedia summary
 - Time panel: ±12 h slider, local time and zone, UTC, local sidereal time, Julian date, sky darkness and Moon phase
 - Camera pass-through, red night-vision mode and offline support

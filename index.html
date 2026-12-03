@@ -77,6 +77,16 @@
   .panel .kv span:nth-child(even) { font-variant-numeric: tabular-nums; text-align: right; }
   .panel input[type=range] { width: 100%; margin: 10px 0 4px; accent-color: var(--accent); }
   .pill { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  .pick { display: flex; gap: 6px; margin-top: 10px; }
+  .pick input { flex: 1 1 0; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text); color-scheme: dark; }
+  .pick #pickDate { flex: 1.5 1 0; }
+  .pick .go { flex: none; background: var(--accent); color: #1a1405; border: 0; font-weight: 600; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #history { list-style: none; margin: 0; padding: 0; }
+  #history li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+  #history li:last-child { border-bottom: 0; }
+  #history .yr { flex: none; width: 64px; color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
+  #history .t { color: var(--muted); font-size: 12px; }
   .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .toggles button { appearance: none; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px; }
   .toggles button.on { color: var(--text); border-color: rgba(255, 207, 110, 0.6); background: rgba(255, 207, 110, 0.1); }
@@ -130,11 +140,20 @@
   <div id="toast"></div>
 
   <div class="panel" id="timePanel">
-    <div class="row"><span id="timeLabel">Now</span><button class="pill" id="timeNow">Now</button></div>
+    <div class="row"><span id="timeLive">Live</span><button class="pill" id="timeNow">↺ Back to now</button></div>
+    <div class="pick">
+      <input id="pickDate" type="date" min="0001-01-01" max="9999-12-31" aria-label="Date">
+      <input id="pickTime" type="time" aria-label="Time">
+      <button class="pill go" id="pickGo">Show sky</button>
+    </div>
+    <div class="hint">Try a birthday, an anniversary, or the night you were born.</div>
+    <div class="row" style="margin-top:12px"><span>Fine-tune</span><span id="timeLabel">±0</span></div>
     <input id="timeSlider" type="range" min="-720" max="720" step="5" value="0" aria-label="Shift time">
     <div class="row"><span>−12h</span><span>+12h</span></div>
     <div class="kv" id="timeInfo"></div>
     <div class="row" style="margin-top:12px"><span id="locNote"></span><button class="pill" id="locBtn">Use my location</button></div>
+    <h3 style="margin-top:18px">Moments in history</h3>
+    <ul id="history"></ul>
   </div>
 
   <div class="panel" id="layersPanel">
@@ -206,6 +225,7 @@
   <script src="sky-data.js"></script>
   <script src="sky-extra.js"></script>
   <script src="insights.js"></script>
+  <script src="history.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
