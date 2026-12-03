@@ -513,6 +513,7 @@
   }
 
   function drawReticle() {
+    if (state.clean) { $('readout').textContent = ''; return; }
     const cx = W/2, cy = H/2;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI*2);
