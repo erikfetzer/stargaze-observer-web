@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Stargaze</title>
+<meta name="theme-color" content="#05070d">
+<meta name="description" content="Point your phone at the sky to see stars, constellations and planets.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #05070d;
+    --panel: rgba(12, 16, 28, 0.82);
+    --line: rgba(255, 255, 255, 0.12);
+    --text: #e8ecf6;
+    --muted: #8f99b3;
+    --accent: #ffcf6e;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #video, #sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #video { object-fit: cover; display: none; }
+  body.camera #video { display: block; }
+  #sky { display: block; }
+
+  /* Night-vision mode: multiply everything by pure red */
+  #night { position: fixed; inset: 0; background: #ff0000; mix-blend-mode: multiply; pointer-events: none; display: none; z-index: 50; }
+  body.night #night { display: block; }
+
+  /* Top bar */
+  #top { position: fixed; top: calc(10px + var(--safe-t)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 10; }
+  .chip { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font-size: 13px; color: var(--muted); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .chip { white-space: nowrap; }
+  #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  #topRight { flex: none; }
+  button.chip { font: inherit; font-size: 13px; cursor: pointer; }
+  #status b { color: var(--text); font-weight: 600; }
+
+  /* Reticle readout */
+  #readout { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); font-size: 13px; color: var(--accent); text-shadow: 0 1px 3px #000; pointer-events: none; white-space: nowrap; z-index: 5; }
+
+  /* Bottom toolbar */
+  #bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-b)); display: flex; gap: 6px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 10; }
+  #bar button { appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; padding: 6px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 50px; cursor: pointer; }
+  #bar button .i { font-size: 18px; line-height: 1; }
+  #bar button.on { color: var(--text); background: rgba(255,255,255,0.1); }
+
+  /* Info card */
+  #card { position: fixed; left: 50%; transform: translate(-50%, 20px); bottom: calc(86px + var(--safe-b)); width: min(420px, calc(100% - 24px)); max-height: 46vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px 16px 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 20; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); touch-action: pan-y; }
+  #card.open { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #card h2 { margin: 0 28px 2px 0; font-size: 20px; }
+  #card .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  #card .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  #card .facts span { font-size: 12px; background: rgba(255,255,255,0.07); border-radius: 8px; padding: 3px 8px; color: var(--text); }
+  #card p { margin: 0 0 8px; }
+  #card .light { color: var(--accent); font-size: 13px; }
+  #card .close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.08); color: var(--text); font-size: 16px; cursor: pointer; }
+  #card a.link { color: var(--accent); font-size: 13px; text-decoration: none; cursor: pointer; }
+
+
+  /* Panels (time / layers / find / about) */
+  .panel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); width: min(440px, calc(100% - 24px)); max-height: calc(100% - 170px - var(--safe-b) - var(--safe-t)); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: none; z-index: 15; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); touch-action: pan-y; }
+  .panel.open { display: block; }
+  .panel h3 { margin: 0 0 10px; font-size: 15px; }
+  .panel .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .panel .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin-top: 12px; }
+  .panel .kv span:nth-child(odd) { color: var(--muted); }
+  .panel .kv span:nth-child(even) { font-variant-numeric: tabular-nums; text-align: right; }
+  .panel input[type=range] { width: 100%; margin: 10px 0 4px; accent-color: var(--accent); }
+  .pill { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toggles button { appearance: none; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px; }
+  .toggles button.on { color: var(--text); border-color: rgba(255, 207, 110, 0.6); background: rgba(255, 207, 110, 0.1); }
+  #findInput { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text); outline: none; }
+  #findInput:focus { border-color: rgba(255, 207, 110, 0.6); }
+  #findResults { list-style: none; margin: 8px 0 0; padding: 0; }
+  #findResults li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 6px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  #findResults li.hd { cursor: default; padding-bottom: 4px; }
+  #findResults li:last-child { border-bottom: 0; }
+  #findResults .t { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  #findResults .up { color: #8fe3aa; } #findResults .down { color: #8f99b3; }
+  #about p, #about li { font-size: 13px; color: #c7cee0; }
+  #about ul { padding-left: 18px; margin: 6px 0 12px; }
+  #about a, #card a { color: var(--accent); }
+  #about .dedic { text-align: center; color: var(--accent); font-size: 14px; margin: 14px 0 2px; }
+  .wiki { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+  .wiki img { float: right; width: 84px; height: 84px; object-fit: cover; border-radius: 10px; margin: 0 0 6px 10px; }
+  .wiki .src { font-size: 11px; color: var(--muted); }
+  .wiki .muted { color: var(--muted); font-size: 13px; }
+  .cardActions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; clear: both; }
+  #target { display: none; color: var(--accent); }
+  #target.on { display: inline-block; }
+  #topRight { display: flex; gap: 6px; }
+  #start .dedic { color: var(--accent); margin-top: 18px; font-size: 13px; }
+
+  /* Toast */
+  #toast { position: fixed; left: 50%; top: calc(56px + var(--safe-t)); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
+  #toast.show { opacity: 1; }
+
+  /* Start screen */
+  #start { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(ellipse at 50% 120%, #1a2350 0%, #05070d 60%); }
+  #start .box { max-width: 380px; text-align: center; }
+  #start h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  #start p { color: var(--muted); margin: 0 0 22px; }
+  #start button { display: block; width: 100%; padding: 14px; border-radius: 14px; border: 0; font: inherit; font-weight: 600; margin-bottom: 10px; cursor: pointer; }
+  #goSensors { background: var(--accent); color: #1a1405; }
+  #goExplore { background: rgba(255,255,255,0.08); color: var(--text); }
+  #start small { color: var(--muted); font-size: 12px; display: block; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="sky"></canvas>
+  <div id="night"></div>
+
+  <div id="top">
+    <div class="chip" id="status">Stargaze</div>
+    <div id="topRight"><button class="chip" id="target"></button><button class="chip" id="mode">—</button><button class="chip" id="bAbout" aria-label="About">ⓘ</button></div>
+  </div>
+  <div id="readout"></div>
+  <div id="toast"></div>
+
+  <div class="panel" id="timePanel">
+    <div class="row"><span id="timeLabel">Now</span><button class="pill" id="timeNow">Now</button></div>
+    <input id="timeSlider" type="range" min="-720" max="720" step="5" value="0" aria-label="Shift time">
+    <div class="row"><span>−12h</span><span>+12h</span></div>
+    <div class="kv" id="timeInfo"></div>
+    <div class="row" style="margin-top:12px"><span id="locNote"></span><button class="pill" id="locBtn">Use my location</button></div>
+  </div>
+
+  <div class="panel" id="layersPanel">
+    <h3>Layers</h3>
+    <div class="toggles" id="toggles"></div>
+  </div>
+
+  <div class="panel" id="findPanel">
+    <input id="findInput" type="search" placeholder="Find a planet, star, constellation, galaxy…" autocomplete="off" enterkeyhint="search">
+    <ul id="findResults"></ul>
+  </div>
+
+  <div class="panel" id="about">
+    <h3>About Stargaze</h3>
+    <p>Stargaze works out where stars, planets and deep-sky objects are for your location and time, then lines them up with the way your phone is pointing.</p>
+    <h3>Good to know</h3>
+    <ul>
+      <li><b>Positions are approximate.</b> The math is accurate, but phone compasses are often off by 5–15°, especially near cars, metal or magnetic cases. If things look shifted, drag sideways in Point mode to line up a star you know.</li>
+      <li><b>Never look at the Sun</b>, with your eyes or through binoculars or a telescope.</li>
+      <li>Stargazing happens in the dark: watch your footing, stay off roads, and let someone know where you're going.</li>
+      <li>Your location and sensor data stay on your phone. Only the Wikipedia lookups go online.</li>
+      <li>Wikipedia summaries are written by volunteers and loaded live. They're usually great, but can be wrong.</li>
+    </ul>
+    <h3>Explore more</h3>
+    <ul>
+      <li><a href="https://science.nasa.gov/skywatching/" target="_blank" rel="noopener">NASA — What's Up skywatching</a>: monthly sky highlights</li>
+      <li><a href="https://skyandtelescope.org/observing/sky-at-a-glance/" target="_blank" rel="noopener">Sky &amp; Telescope — This Week's Sky at a Glance</a></li>
+      <li><a href="https://stellarium-web.org/" target="_blank" rel="noopener">Stellarium Web</a>: a full planetarium in your browser</li>
+      <li><a href="https://www.heavens-above.com/" target="_blank" rel="noopener">Heavens-Above</a>: when to spot the ISS and satellites</li>
+      <li><a href="https://www.lightpollutionmap.info/" target="_blank" rel="noopener">Light Pollution Map</a>: find dark skies near you</li>
+      <li><a href="https://darksky.org/" target="_blank" rel="noopener">DarkSky International</a>: certified dark-sky places</li>
+      <li><a href="https://www.iau.org/public/themes/constellations/" target="_blank" rel="noopener">IAU — The Constellations</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Messier_object" target="_blank" rel="noopener">Wikipedia — Messier objects</a></li>
+    </ul>
+    <h3>Credits</h3>
+    <ul>
+      <li>Star catalog, constellation lines and names: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> by Olaf Frohn (BSD licence)</li>
+      <li>Constellation artwork by Johan Meuris, via <a href="https://github.com/Stellarium/stellarium-skycultures" target="_blank" rel="noopener">Stellarium</a> (Free Art License)</li>
+      <li>Planet and Moon positions: <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> by Don Cross (MIT)</li>
+      <li>Summaries and images from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)</li>
+    </ul>
+    <p>Stargaze is open source: <a href="https://github.com/erikfetzer/stargaze-observer-web" target="_blank" rel="noopener">github.com/erikfetzer/stargaze-observer-web</a></p>
+    <p class="dedic">✦ Built by Dad for Zara ✦</p>
+  </div>
+
+  <div id="card"><button class="close" id="cardClose" aria-label="Close">✕</button><div id="cardBody"></div></div>
+
+  <div id="bar">
+    <button id="bSensors" class="on"><span class="i">◎</span>Point</button>
+    <button id="bFind"><span class="i">⌕</span>Find</button>
+    <button id="bLayers"><span class="i">✦</span>Layers</button>
+    <button id="bCamera"><span class="i">◉</span>Camera</button>
+    <button id="bTime"><span class="i">◷</span>Time</button>
+    <button id="bNight"><span class="i">●</span>Night</button>
+  </div>
+
+  <div id="start">
+    <div class="box">
+      <h1>Stargaze</h1>
+      <p>Hold your phone up to the night sky to see the stars, constellations and planets in front of you. Tap anything to learn about it.</p>
+      <button id="goSensors">Start — point at the sky</button>
+      <button id="goExplore">Explore by dragging</button>
+      <small>Uses your location (to work out which stars are up) and motion sensors (to know where you're pointing). Nothing leaves your phone.</small>
+      <div class="dedic">✦ Built by Dad for Zara ✦</div>
+    </div>
+  </div>
+
+  <script src="astronomy.min.js"></script>
+  <script src="sky-data.js"></script>
+  <script src="sky-extra.js"></script>
+  <script src="insights.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

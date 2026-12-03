@@ -1,0 +1,29 @@
+# Stargaze · [stargaze.observer](https://stargaze.observer)
+
+*Built by Dad for Zara.*
+
+A PWA that shows the live sky: point your phone up to see stars, constellation lines, planets, the Sun and the Moon. Tap anything for a short write-up.
+
+## Run it
+It's a static site with no build step. Phones only expose motion sensors, the camera and location over **HTTPS**, so to test the "point" mode, deploy it somewhere like Vercel (already set up for the stargaze.observer domain; `vercel.json` sets a Permissions-Policy for the sensors) and open it on your phone. Running `python3 -m http.server` locally is fine for the desktop drag mode.
+
+## How it works
+- `sky-data.js`: 5,044 stars to magnitude 6, the 89 constellation figures and IAU star names (from d3-celestial, BSD licence).
+- `astronomy.min.js`: astronomy-engine (MIT). Rotates star vectors into the local horizon frame (accounting for precession and nutation), and gives positions for the planets, Sun and Moon, plus the Moon's phase.
+- `app.js`: canvas renderer with gnomonic projection, so constellation lines and the horizon come out as straight lines.
+  - Android: uses `deviceorientationabsolute`, which is already referenced to north.
+  - iOS: asks permission with `DeviceOrientationEvent.requestPermission()`, reads the gyro-based `alpha`, and pulls it slowly toward `webkitCompassHeading`. You get the gyro's smoothness and the compass's absolute heading.
+  - Compass correction: in Point mode, drag sideways to rotate the sky until a known star lines up. The correction is saved in localStorage.
+- `insights.js`: hand-written blurbs and distances for about 30 stars, 37 constellations and the planets, plus the "the light left it in year X" line.
+- `sw.js`: cache-first service worker, so once installed it works offline at dark sites.
+
+## Features
+- Point mode (motion sensors and compass) or drag mode; pinch or scroll to zoom
+- Find: search planets, stars, constellations and deep-sky objects. An arrow points you to the result, and in drag mode the view flies to it.
+- Layers: constellation lines, Stellarium constellation art (Johan Meuris, Free Art License), names, deep-sky objects (all 110 Messier objects plus showpieces like Omega Centauri and the Magellanic Clouds), alt/az grid, equatorial grid and ecliptic
+- Info cards with hand-written notes, light-travel time and a live Wikipedia summary
+- Time panel: ±12 h slider, local time and zone, UTC, local sidereal time, Julian date, sky darkness and Moon phase
+- Camera pass-through, red night-vision mode and offline support
+
+## Next ideas
+Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.
