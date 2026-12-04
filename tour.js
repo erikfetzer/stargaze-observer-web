@@ -11,7 +11,7 @@
       ['●', 'Night vision', 'Turns everything red so your eyes stay adjusted to the dark.', 'click:bNight'],
     ]],
     ['Travel through time', [
-      ['◷', 'Any date, any time', 'Pick a date and time to see that night\'s sky: a birthday, an anniversary, the night someone was born. Fine-tune by ±12 hours, and see local, UTC and sidereal time.', 'panel:timePanel'],
+      ['◷', 'Any date, any time', 'Pick any date and time, back as far as 4000 BC, to see that night\'s sky: a birthday, an anniversary, the Ides of March. Save the ones you love to come back to. Fine-tune by ±12 hours, and see local, UTC and sidereal time.', 'panel:timePanel'],
       ['📜', 'Moments in history', 'Jump to real skies at real places: the pyramid builders\' pole star, the supernova of 1054, Galileo\'s first look at Jupiter\'s moons, the Titanic\'s starry night, Apollo 11, the great eclipses… and Zara\'s birthday, in pink.', 'panel:timePanel:history'],
     ]],
     ['Explore', [

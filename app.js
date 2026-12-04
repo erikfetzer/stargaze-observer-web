@@ -773,21 +773,32 @@
     updateSky(); updateStatus(); syncPicker();
   }
   function syncPicker() {
-    const d = now();
-    $('pickDate').value = `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const d = now(), y = d.getFullYear();
+    $('pickMonth').value = String(d.getMonth() + 1); $('pickDay').value = d.getDate();
+    $('pickYear').value = y > 0 ? y : 1 - y; $('pickEra').value = y > 0 ? 'AD' : 'BC';
     $('pickTime').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
+  // local date/time text that also handles BC years
+  function fmtLocal(d, withTime = true) {
+    const y = d.getFullYear();
+    if (y > 0) return withTime ? d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+    const h = d.getHours();
+    return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${yearStr(y)}` + (withTime ? `, ${((h + 11) % 12) + 1}:${pad(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}` : '');
+  }
   function applyPicker() {
-    const dv = $('pickDate').value, tv = $('pickTime').value || '21:00';
-    if (!dv) { toast('Pick a date first'); return; }
-    const [y, mo, da] = dv.split('-').map(Number), [h, mi] = tv.split(':').map(Number);
+    const tv = $('pickTime').value || '21:00', mo = +$('pickMonth').value, da = +$('pickDay').value, yr = Math.floor(+$('pickYear').value), bc = $('pickEra').value === 'BC';
+    if (!yr || yr < 1 || (bc ? yr > 4000 : yr > 9999)) { toast(bc ? 'Pick a year from 1 to 4000 BC' : 'Pick a year from 1 to 9999'); return; }
+    const y = bc ? 1 - yr : yr; // astronomical numbering: 1 BC = year 0
+    const dim = new Date(Date.UTC(2001, mo, 0)).getUTCDate() + (mo === 2 && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 1 : 0);
+    if (!da || da < 1 || da > dim) { toast(`Pick a day from 1 to ${dim}`); return; }
+    const [h, mi] = tv.split(':').map(Number);
     const d = new Date(2000, mo - 1, da, h, mi); d.setFullYear(y);
     if (isNaN(d)) { toast('That date didn\'t work'); return; }
     if (state.event && state.home) Object.assign(state, state.home);
     state.event = null; marks = []; document.body.classList.remove('pink');
     state.baseTime = d.getTime(); state.timeOffsetMin = 0; $('timeSlider').value = 0;
     updateSky(); updateStatus();
-    toast(`Showing the sky for ${d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`);
+    toast(`Showing the sky for ${fmtLocal(d, false)}`);
   }
   function renderHistory() {
     $('history').innerHTML = HIST.map((ev, i) => `<li data-i="${i}"${ev.theme ? ` class="${ev.theme}"` : ''}><span class="yr">${esc(ev.year)}</span><span><b>${esc(ev.title)}</b><br><span class="t">${esc(ev.place)}</span></span></li>`).join('');
@@ -872,7 +883,7 @@
   const fmtLon = (v) => `${Math.abs(v).toFixed(3)}° ${v >= 0 ? 'E' : 'W'}`;
   function updateStatus() {
     const d = now();
-    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.baseTime !== null ? d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.baseTime !== null ? fmtLocal(d) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('status').innerHTML = `<b>${esc(t)}</b>${state.timeOffsetMin && state.baseTime === null ? ' (shifted)' : ''} · ${esc(state.locLabel)}`;
     $('timeLive').textContent = state.event ? `History: ${state.event.title}` : state.baseTime !== null ? 'Custom date (clock paused)' : 'Live';
     $('timeNow').style.display = (state.baseTime !== null || state.timeOffsetMin) ? '' : 'none';
@@ -880,7 +891,7 @@
     $('timeLabel').textContent = m === 0 ? '±0' : `${m > 0 ? '+' : '−'}${Math.floor(Math.abs(m)/60)}h ${Math.abs(m)%60}m`;
     if (!$('timePanel').classList.contains('open')) return;
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    const local = state.event ? fmtEvent(d, state.event) : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const local = state.event ? fmtEvent(d, state.event) : d.getFullYear() < 1 ? fmtLocal(d) : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     if (state.event) tz = state.event.tz || (state.event.offsetH !== undefined ? 'Ship\'s time' : 'Local solar time (before time zones)');
     const utc = `${yearStr(d.getUTCFullYear())}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
     const lst = `${pad(Math.floor(lstHours))}h ${pad(Math.floor((lstHours % 1) * 60))}m`;
@@ -934,6 +945,7 @@
   $('timeSlider').addEventListener('input', (e) => { state.timeOffsetMin = +e.target.value; updateSky(); updateStatus(); });
   $('timeNow').addEventListener('click', () => { backToNow(); closeCard(); });
   $('pickGo').addEventListener('click', applyPicker);
+  ['pickDay', 'pickYear'].forEach(id => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') applyPicker(); }));
   renderHistory();
   $('locBtn').addEventListener('click', () => getLocation(false));
   if (state.night) { document.body.classList.add('night'); $('bNight').classList.add('on'); }

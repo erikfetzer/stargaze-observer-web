@@ -12,7 +12,7 @@
   const norm = SG.norm, dot = SG.dot;
   const fmtTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const fmtDay = (d) => d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  const fmtDate = (d) => d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+  const fmtDate = (d) => d.getFullYear() > 0 ? d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : `${d.toLocaleDateString([], { month: 'long', day: 'numeric' })}, ${1 - d.getFullYear()} BC`;
   const relDays = (ms) => { const d = Math.round(ms / 86400000); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 0 ? `in ${d} days` : d === -1 ? 'yesterday' : `${-d} days ago`; };
 
   // ---------- persistent personal data ----------
