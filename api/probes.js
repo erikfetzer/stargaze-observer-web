@@ -54,12 +54,32 @@ async function fetchOne(p, cmd, start, stop) {
   return { id: p.id, center: p.center, jd0: pts[0][0], step: p.step, xyz: pts.map(x => x.slice(1)) };
 }
 
+export const config = { maxDuration: 60 };
+
+// JPL Horizons only allows a few requests at a time, so go 2 at a time with a retry.
+async function fetchAll(list, start, stop) {
+  const out = new Array(list.length).fill(null);
+  let next = 0;
+  async function worker() {
+    while (next < list.length) {
+      const i = next++;
+      for (let attempt = 0; attempt < 3 && !out[i]; attempt++) {
+        out[i] = await fetchProbe(list[i], start, stop).catch(() => null);
+        if (!out[i]) await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+      }
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  return out;
+}
+
 export default async function handler(req, res) {
   const now = new Date();
   const start = new Date(now.getTime() - 2 * 86400000), stop = new Date(now.getTime() + 60 * 86400000);
-  const out = await Promise.all(PROBES.map(p => fetchProbe(p, start, stop).catch(() => null)));
-  const probes = out.filter(Boolean);
-  if (!probes.length) { res.status(502).json({ error: 'Horizons unavailable' }); return; }
-  res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=172800');
-  res.status(200).json({ generated: now.toISOString(), source: 'NASA JPL Horizons', probes });
+  const probes = (await fetchAll(PROBES, start, stop)).filter(Boolean);
+  if (!probes.length) { res.setHeader('Cache-Control', 'no-store'); res.status(502).json({ error: 'Horizons unavailable' }); return; }
+  const complete = probes.length >= PROBES.length - 2;
+  // a full set is cached for a day; a partial one only briefly, so the next visitor retries
+  res.setHeader('Cache-Control', complete ? 'public, s-maxage=86400, stale-while-revalidate=172800' : 'public, s-maxage=300');
+  res.status(200).json({ generated: now.toISOString(), source: 'NASA JPL Horizons', complete, count: probes.length, of: PROBES.length, probes });
 }

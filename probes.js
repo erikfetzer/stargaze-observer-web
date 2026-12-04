@@ -83,9 +83,9 @@
   let status = 'loading';
   async function load() {
     let j = null;
-    try { const c = JSON.parse(localStorage.getItem('stargaze-probes') || 'null'); if (c && Date.now() - c.t < 20 * 3600000) j = c.j; } catch (e) {}
+    try { const c = JSON.parse(localStorage.getItem('stargaze-probes') || 'null'); if (c && c.j && c.j.complete && Date.now() - c.t < 20 * 3600000) j = c.j; } catch (e) {}
     if (!j) {
-      try { const r = await fetch('/api/probes'); if (r.ok) { j = await r.json(); try { localStorage.setItem('stargaze-probes', JSON.stringify({ t: Date.now(), j })); } catch (e) {} } } catch (e) {}
+      try { const r = await fetch('/api/probes?v=2'); if (r.ok) { j = await r.json(); if (j.complete) try { localStorage.setItem('stargaze-probes', JSON.stringify({ t: Date.now(), j })); } catch (e) {} } } catch (e) {}
       if (!j) { try { const c = JSON.parse(localStorage.getItem('stargaze-probes') || 'null'); if (c) j = c.j; } catch (e) {} }
     }
     if (!j || !j.probes) { status = 'offline'; return; }
