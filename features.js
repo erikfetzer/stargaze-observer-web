@@ -226,8 +226,9 @@
     const p = pv.position, s = sun || sunEci(date), along = p.x * s[0] + p.y * s[1] + p.z * s[2];
     const perp = Math.hypot(p.x - s[0] * along, p.y - s[1] * along, p.z - s[2] * along);
     const sunlit = along > 0 || perp > 6371;
-    return { az: la.azimuth / DEG, alt: la.elevation / DEG, sunlit, height: satellite.eciToGeodetic(pv.position, gmst).height };
+    return { az: la.azimuth / DEG, alt: la.elevation / DEG, sunlit, height: satellite.eciToGeodetic(pv.position, gmst).height, range: la.rangeSat };
   }
+  SG.sats = satObjs; SG.satLook = satLook;
   SG.onSky.push((toEnu, time, obs, date) => {
     if (!window.satellite) return;
     const gd = { latitude: state.lat * DEG, longitude: state.lon * DEG, height: 0 };

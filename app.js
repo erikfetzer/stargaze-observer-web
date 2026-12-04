@@ -93,6 +93,7 @@
   const conLabels = D.cons.map(c => ({ kind: 'con', id: c.id, name: c.name, en: X.en[c.id] || '', rank: c.rank, eqj: radecToEqj(c.ra, c.dec), enu: [0,0,0] }));
   const PLANETS = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'];
   const planets = PLANETS.map(n => ({ kind: 'planet', name: n, enu: [0,0,1], alt: 0, az: 0, mag: 0 }));
+  const PRAD = { Sun: 696000, Moon: 1737.4, Mercury: 2439.7, Venus: 6051.8, Mars: 3389.5, Jupiter: 71492, Saturn: 60268, Uranus: 25559, Neptune: 24764 }; // km
   const PCOL = { Sun: '#ffe9a8', Moon: '#f2f0e6', Mercury: '#d8cfc0', Venus: '#fff6dc', Mars: '#ff9a6b', Jupiter: '#f3dcb4', Saturn: '#efd9a0', Uranus: '#bfe9ef', Neptune: '#9db8ff' };
   const DSO_TYPE = { s: 'Spiral galaxy', sd: 'Galaxy', e: 'Elliptical galaxy', i: 'Irregular galaxy', gc: 'Globular cluster', oc: 'Open cluster', en: 'Emission nebula', rn: 'Reflection nebula', sfr: 'Star-forming nebula', pn: 'Planetary nebula', snr: 'Supernova remnant', pos: 'Star field' };
   const dsos = X.dsos.map(d => ({ kind: 'dso', ...d, eqj: radecToEqj(d.ra, d.dec), enu: [0,0,0] }));
@@ -117,6 +118,7 @@
     const time = A.MakeTime(date);
     const obs = new A.Observer(state.lat, state.lon, 0);
     const rot = A.Rotation_EQJ_HOR(time, obs).rot;
+    SG.enuToEqj = (e) => { const h = [e[1], -e[0], e[2]]; return [0, 1, 2].map(j => rot[j][0] * h[0] + rot[j][1] * h[1] + rot[j][2] * h[2]); };
     // HOR: x=north, y=west, z=up  ->  ENU: (-y, x, z)
     const toEnu = (v, out) => {
       const hx = rot[0][0]*v[0] + rot[1][0]*v[1] + rot[2][0]*v[2];
@@ -367,7 +369,7 @@
 
   let visible = [];
   function drawStars() {
-    const zoomBoost = Math.max(0, (70 - state.fov) / 40);
+    const zoomBoost = Math.min(2.5, Math.max(0, (70 - state.fov) / 40) + Math.max(0, Math.log10(20 / Math.max(state.fov, 0.05))));
     const limit = (state.camera ? 4.8 : 6.0) + zoomBoost;
     const sizeK = Math.max(0.8, Math.min(1.8, 70 / state.fov));
     const dayDim = Math.max(0, Math.min(1, (sunAlt + 2) / 8)) * (1 - 0.9 * eclipse ** 3);
@@ -449,9 +451,11 @@
     for (const p of planets) {
       const pt = project(p.enu); if (!pt) continue;
       const big = p.name === 'Sun' || p.name === 'Moon';
-      const rr = big ? Math.max(6, 0.53 * DEG * F / 2) : Math.max(2.5, 4.5 - p.mag * 0.6);
+      const trueR = p.distAu ? Math.atan((PRAD[p.name] || 0) / (p.distAu * 149597870.7)) * F : 0; // real angular radius in px
+      const rr = big ? Math.max(6, trueR) : Math.max(2.5, 4.5 - p.mag * 0.6, trueR);
       ctx.globalAlpha = p.alt < 0 ? 0.65 : 1;
-      if (p.name === 'Moon' && moonInfo) drawMoon(pt[0], pt[1], rr);
+      if (SG.drawPlanetDetail && trueR > 7 && SG.drawPlanetDetail(ctx, p, pt[0], pt[1], trueR)) { /* drawn by zoom.js */ }
+      else if (p.name === 'Moon' && moonInfo) drawMoon(pt[0], pt[1], rr);
       else { ctx.fillStyle = PCOL[p.name]; ctx.shadowColor = PCOL[p.name]; ctx.shadowBlur = big ? 24 : 10; ctx.beginPath(); ctx.arc(pt[0], pt[1], rr, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.font = '600 12px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       let ly = pt[1]; while (placed.some(q => Math.abs(q[0] - pt[0]) < 70 && Math.abs(q[1] - ly) < 14)) ly += 15;
@@ -898,7 +902,7 @@
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinchStart = { d: Math.hypot(a.x-b.x, a.y-b.y), fov: state.fov }; } });
   cv.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 2 && pinchStart) { const [a, b] = [...ptrs.values()]; state.fov = Math.max(10, Math.min(110, pinchStart.fov * pinchStart.d / Math.hypot(a.x-b.x, a.y-b.y))); moved = true; return; }
+    if (ptrs.size === 2 && pinchStart) { const [a, b] = [...ptrs.values()]; state.fov = Math.max(0.05, Math.min(110, pinchStart.fov * pinchStart.d / Math.hypot(a.x-b.x, a.y-b.y))); moved = true; return; }
     if (ptrs.size !== 1 || !dragStart) return;
     const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
@@ -914,7 +918,7 @@
   const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinchStart = null;
     if (ptrs.size === 0) { if (!moved && dragStart) { closePanels(); pick(e.clientX, e.clientY); } if (moved && state.mode === 'sensors') save(); dragStart = null; } };
   cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); state.fov = Math.max(10, Math.min(110, state.fov * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); state.fov = Math.max(0.05, Math.min(110, state.fov * Math.exp(e.deltaY * 0.0015))); }, { passive: false });
   window.addEventListener('keydown', (e) => {
     if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closePanels(); return; }
     if (e.key === '/') { e.preventDefault(); openPanel('findPanel'); return; }

@@ -43,5 +43,8 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 
 - Sci-fi in the real sky (`scifi.js`): 18 stories set at real stars and planets (2001, Interstellar, Dune, Star Trek, Hitchhiker's Guide, Avatar, Three-Body Problem, Contact, Superman, Alien, Project Hail Mary, Halo, Babylon 5, Foundation, Lost in Space, The Martian, The Expanse, Ad Astra) with the real science behind each, whether it ever rises where you are, and `?scifi=dune` share links
 
+- Deep zoom (`zoom.js`): zoom to about 3 arcminutes. 36,000 fainter stars to magnitude 8 load as you zoom (`data/stars8.json`, d3-celestial); planets are drawn at true size with Jupiter's bands and its four Galilean moons in their real positions, Saturn's rings at the right tilt, and the phases of Venus, Mercury and the Moon; the ISS, Tiangong and Hubble appear as real-size silhouettes
+- Telescope view: real photographs of any spot via [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/) (CDS, LGPL, vendored at `vendor/aladin.js` and only loaded when opened), with DSS, Pan-STARRS, SDSS, 2MASS infrared and Mellinger surveys
+
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.
