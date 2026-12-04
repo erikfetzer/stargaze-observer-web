@@ -32,5 +32,10 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 - Explore panel: tonight's viewing score (Open-Meteo clouds + Moon + darkness), Mysteries of the Universe for kids, star-hopping quests with badges, deep sky up tonight, meteor shower calendar (radiants + live shooting stars), ISS/Tiangong/Hubble passes (satellite.js; `api/tle.js` proxies CelesTrak), next eclipses from your location, birthday light-year star and real sun sign, name-your-own star, and share-a-sky links
 - Milky Way band (d3-celestial outline) and a see-through ground so you can still read what's below the horizon
 
+- Sharing: ↗ in the top bar shares the exact sky (date, place, view) or a live link (`?look=planet:Jupiter`) that points the recipient at the same object from wherever they are; every card has a Share button; `?moment=galileo` and `?mystery=blackholes` links open history moments and mystery cards
+- Saved skies: ★ Save this sky (Time panel or Share panel), stored on the device, no account needed
+- Update prompt: the service worker cache is stamped with the commit SHA at build time (`vercel.json` buildCommand), so each deploy shows "A new version of Stargaze is ready → Update"
+- Version + build shown in the About panel and tour footer (`version.js`)
+
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.

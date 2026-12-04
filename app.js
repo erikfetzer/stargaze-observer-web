@@ -759,11 +759,12 @@
     state.selected = null; cardToken++;
     const tg = resolveTarget(ev);
     $('cardBody').innerHTML = `<h2>${esc(ev.title)}</h2><div class="sub">${esc(ev.date)} · ${esc(ev.place)}</div><p>${esc(ev.text)}</p>
-      <div class="cardActions">${tg ? `<button class="pill" id="evPoint">◎ Point me there</button>` : ''}${tg && tg.kind !== 'mark' ? `<button class="pill" id="evMore">About ${esc(displayName(tg))}</button>` : ''}<button class="pill" id="evBack">↺ Back to now</button></div>`;
+      <div class="cardActions">${tg ? `<button class="pill" id="evPoint">◎ Point me there</button>` : ''}${tg && tg.kind !== 'mark' ? `<button class="pill" id="evMore">About ${esc(displayName(tg))}</button>` : ''}<button class="pill" id="evShare">↗ Share</button><button class="pill" id="evBack">↺ Back to now</button></div>`;
     $('card').classList.add('open'); $('card').scrollTop = 0;
     if (tg) $('evPoint').addEventListener('click', () => setTarget(tg));
     if ($('evMore')) $('evMore').addEventListener('click', () => openCard(tg));
     $('evBack').addEventListener('click', () => { backToNow(); closeCard(); });
+    $('evShare').addEventListener('click', () => SG.shareEvent && SG.shareEvent(ev));
   }
   function backToNow() {
     state.baseTime = null; state.timeOffsetMin = 0; $('timeSlider').value = 0;
@@ -830,7 +831,7 @@
   });
 
   // ---------- panels / UI ----------
-  const PANELS = { timePanel: 'bTime', layersPanel: 'bLayers', findPanel: 'bFind', about: 'bAbout', explorePanel: 'bExplore' };
+  const PANELS = { timePanel: 'bTime', layersPanel: 'bLayers', findPanel: 'bFind', about: 'bAbout', explorePanel: 'bExplore', sharePanel: 'bShare' };
   function closePanels() { for (const [p, b] of Object.entries(PANELS)) { $(p).classList.remove('open'); $(b).classList.remove('on'); } }
   function openPanel(id) {
     const wasOpen = $(id).classList.contains('open');
@@ -838,8 +839,9 @@
     closeCard();
     $(id).classList.add('open'); $(PANELS[id]).classList.add('on');
     if (id === 'findPanel') { $('findInput').value = ''; runSearch(''); setTimeout(() => $('findInput').focus(), 50); }
-    if (id === 'timePanel') { updateStatus(); syncPicker(); }
+    if (id === 'timePanel') { updateStatus(); syncPicker(); if (SG.renderSaved) SG.renderSaved(); }
     if (id === 'explorePanel') renderExplore();
+    if (id === 'sharePanel' && SG.renderShare) SG.renderShare();
   }
   Object.entries(PANELS).forEach(([p, b]) => $(b).addEventListener('click', () => openPanel(p)));
   $('findInput').addEventListener('input', (e) => runSearch(e.target.value));
@@ -937,7 +939,30 @@
   if (state.night) { document.body.classList.add('night'); $('bNight').classList.add('on'); }
 
   setMode('drag'); updateSky(); updateStatus(); requestAnimationFrame(frame);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // service worker + "new version ready" prompt
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const showUpdate = (w) => {
+      if (document.getElementById('updateBar')) return;
+      const bar = document.createElement('div'); bar.id = 'updateBar';
+      bar.innerHTML = '<span>✦ A new version of Stargaze is ready</span><button class="pill go">Update</button><button class="pill" aria-label="Later">Later</button>';
+      document.body.appendChild(bar);
+      const [go, later] = bar.querySelectorAll('button');
+      go.onclick = () => { go.textContent = 'Updating…'; w.postMessage({ type: 'SKIP_WAITING' }); };
+      later.onclick = () => bar.remove();
+    };
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing; if (!w) return;
+        w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+      });
+      // look for new versions when the app comes back to the foreground, and every 30 minutes
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+      setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+    }).catch(() => {});
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading && document.getElementById('updateBar')) { reloading = true; location.reload(); } });
+  }
 
   Object.assign(SG, { A, DEG, state, stars, planets, dsos, conLabels, conName, conById, project, segment, polyline, toCam, onScreen, radecToEqj, azAltToEnu, enuToAzAlt, dot, cross, norm, esc, toast, setTarget, clearTarget, openCard, closeCard, closePanels, openPanel, now, updateSky, flyTo, displayName, compass, wikiSummary, goToEvent, backToNow, setMode, getLocation, altOf, renderExplore, lightYearLine, colorWord,
     ctx: () => ctx, size: () => ({ W, H, F, DPR }), cam: () => cam, sunAlt: () => sunAlt, moon: () => moonInfo, addVisible: (obj, x, y, pri) => visible.push({ obj, x, y, pri }), pink, fmtLat, fmtLon, save });

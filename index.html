@@ -143,6 +143,14 @@
   #questBar span { color: var(--muted); }
   #questBar .qb { display: flex; gap: 4px; flex: none; }
   #questBar .pill { padding: 4px 8px; }
+  .shareopts { display: grid; gap: 8px; }
+  .sopt { appearance: none; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .sopt span { font-size: 12px; color: var(--muted); }
+  .sopt.on { border-color: rgba(255, 207, 110, 0.7); background: rgba(255, 207, 110, 0.1); }
+  .pill.go { background: var(--accent); color: #1a1405; border: 0; font-weight: 600; }
+  .ver { text-align: center; font-size: 11px; color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+  #updateBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); z-index: 65; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.6); border-radius: 14px; padding: 8px 10px 8px 14px; font-size: 13px; width: max-content; max-width: calc(100% - 20px); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 30px rgba(0,0,0,0.4); }
+  #updateBar span { flex: 1; }
   .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .toggles button { appearance: none; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px; }
   .toggles button.on { color: var(--text); border-color: rgba(255, 207, 110, 0.6); background: rgba(255, 207, 110, 0.1); }
@@ -213,7 +221,7 @@
 
   <div id="top">
     <div class="chip" id="status">Stargaze</div>
-    <div id="topRight"><button class="chip" id="target"></button><button class="chip" id="mode">—</button><button class="chip" id="bAbout" aria-label="About">ⓘ</button></div>
+    <div id="topRight"><button class="chip" id="target"></button><button class="chip" id="mode">—</button><button class="chip" id="bShare" aria-label="Share">↗</button><button class="chip" id="bAbout" aria-label="About">ⓘ</button></div>
   </div>
   <div id="readout"></div>
   <div id="toast"></div>
@@ -231,6 +239,7 @@
     <div class="row"><span>−12h</span><span>+12h</span></div>
     <div class="kv" id="timeInfo"></div>
     <div class="row" style="margin-top:12px"><span id="locNote"></span><button class="pill" id="locBtn">Use my location</button></div>
+    <div id="savedSkies"></div>
     <h3 style="margin-top:18px">Moments in history</h3>
     <ul id="history"></ul>
   </div>
@@ -239,6 +248,10 @@
     <h3>Layers</h3>
     <div class="toggles" id="toggles"></div>
     <button class="pill wide" id="bCamera" style="margin-top:12px">◉ Camera view (see the real sky behind the overlay)</button>
+  </div>
+
+  <div class="panel" id="sharePanel">
+    <div id="shareBody"></div>
   </div>
 
   <div class="panel" id="explorePanel">
@@ -282,6 +295,7 @@
     </ul>
     <p>Stargaze is open source: <a href="https://github.com/erikfetzer/stargaze-observer-web" target="_blank" rel="noopener">github.com/erikfetzer/stargaze-observer-web</a></p>
     <p class="dedic">✦ Built by Dad for Zara ✦</p>
+    <p class="ver" data-ver></p>
   </div>
 
   <div id="card"><button class="close" id="cardClose" aria-label="Close">✕</button><div id="cardBody"></div></div>
@@ -307,6 +321,7 @@
     </div>
   </div>
 
+  <script src="version.js"></script>
   <script src="astronomy.min.js"></script>
   <script src="sky-data.js"></script>
   <script src="sky-extra.js"></script>

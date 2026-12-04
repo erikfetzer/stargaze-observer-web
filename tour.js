@@ -26,7 +26,7 @@
     ['Just for you', [
       ['🎂', 'Your light-year star', 'Enter a birthday to find the star whose light left it the year you were born and is reaching Earth about now. Also: where the Sun really was the day you were born (spoiler: probably not your horoscope sign).', 'explore:For you'],
       ['♥', 'Name a star', 'Tap any star and give it a name, like "Our star." It gets a pink label in the sky and shows up in search.', 'explore:Your named stars'],
-      ['↗', 'Share a sky', 'Send a link that opens Stargaze to an exact date, place and view, with a note.', 'explore:Share this sky'],
+      ['↗', 'Share a sky', 'Tap ↗ at the top to send a link: the exact sky you\'re looking at (date, place, view), or a live link that points them at the same planet or star from wherever they are. Every card has a Share button too.', 'panel:sharePanel'],
       ['⤓', 'Install & offline', 'Add Stargaze to your home screen (Share → Add to Home Screen on iPhone, or the install prompt on Android). It works offline at dark sites with no signal.', null],
     ]],
   ];
@@ -35,7 +35,7 @@
   el.innerHTML = `<div class="wrap"><div class="head"><img src="logo.svg" alt="Stargaze" class="logo"><button class="x" aria-label="Close">✕</button></div>
     <h2>Everything Stargaze can do</h2><p class="lede">A pocket window to the night sky, for stargazers of every age. Tap <b>Try it</b> on anything below.</p>
     ${T.map(([g, items]) => `<div class="grp">${esc(g.toUpperCase())}</div><div class="grid">${items.map(([ic, t, d, act]) => `<div class="f"><span class="ic">${ic}</span><b>${esc(t)}</b><p>${esc(d)}</p>${act ? `<button class="pill" data-act="${esc(act)}">Try it →</button>` : ''}</div>`).join('')}</div>`).join('')}
-    <div class="foot"><p>Open source on <a href="https://github.com/erikfetzer/stargaze-observer-web" target="_blank" rel="noopener" style="color:var(--accent)">GitHub</a> · data from d3-celestial, Stellarium, Astronomy Engine, CelesTrak, Open-Meteo and Wikipedia</p><p class="dedic">✦ Built by Dad for Zara ✦</p></div></div>`;
+    <div class="foot"><p>Open source on <a href="https://github.com/erikfetzer/stargaze-observer-web" target="_blank" rel="noopener" style="color:var(--accent)">GitHub</a> · data from d3-celestial, Stellarium, Astronomy Engine, CelesTrak, Open-Meteo and Wikipedia</p><p class="dedic">✦ Built by Dad for Zara ✦</p><p class="ver" data-ver></p></div></div>`;
   document.body.appendChild(el);
   const close = () => el.classList.remove('open');
   const open = () => { SG.closePanels(); SG.closeCard(); el.classList.add('open'); el.scrollTop = 0; };
@@ -54,5 +54,10 @@
       else if (kind === 'explore') { SG.openPanel('explorePanel'); setTimeout(() => { const h = [...document.querySelectorAll('#exploreBody h3')].find(x => x.textContent === a); if (h) h.scrollIntoView({ block: 'start' }); }, 60); }
     }, 60);
   }));
+  // version line in the About panel and tour footer
+  const V = window.STARGAZE_VERSION || {};
+  const b = V.build && !V.build.startsWith('__') ? (V.build.startsWith('dev') ? 'dev' : V.build.slice(0, 7)) : 'local';
+  const d = V.date && !V.date.startsWith('__') ? new Date(V.date + 'T12:00:00Z').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  document.querySelectorAll('[data-ver]').forEach(p => { p.textContent = `Version ${V.version || '1'} · build ${b}${d ? ' · ' + d : ''}`; });
   SG.openTour = open;
 })();

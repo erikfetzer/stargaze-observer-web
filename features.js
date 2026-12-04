@@ -161,9 +161,10 @@
       <p>${esc(r.sh.note)}</p>
       <p class="light">These are dust grains from ${esc(r.sh.parent)}, hitting our air at tens of kilometres per second and burning up 80–100 km overhead. Meteors can appear anywhere in the sky, but their trails all point back to the radiant.</p>
       <p class="muted">Tip: get away from city lights, let your eyes adjust for 20 minutes, lie back and look about halfway up. ${moonAt > 0.6 ? 'This year a bright Moon will wash out the fainter ones.' : ''}</p>
-      <div class="cardActions"><button class="pill" data-pt>◎ Point me there</button><button class="pill" data-peak>Show peak night</button></div>`,
+      <div class="cardActions"><button class="pill" data-pt>◎ Point me there</button><button class="pill" data-peak>Show peak night</button><button class="pill" data-share>↗ Share</button></div>`,
       bind: (el) => {
         el.querySelector('[data-pt]').onclick = () => SG.setTarget(r);
+        el.querySelector('[data-share]').onclick = () => SG.shareObj(r);
         el.querySelector('[data-peak]').onclick = () => { const t = new Date(w.peak); t.setHours(23, 30, 0, 0); jumpTo(t, `${r.name} peak`, r); };
       }
     };
@@ -284,9 +285,10 @@
       <p>${esc(o.blurb)}</p>
       ${passes.length ? `<p class="light">Next visible passes: ${passes.map(p => `${esc(fmtDay(p.start))} ${esc(fmtTime(p.start))} (max ${Math.round(p.maxAlt)}°, ${SG.compass(p.startAz)} → ${SG.compass(p.endAz)})`).join(' · ')}</p>` : '<p class="muted">No bright passes in the next 3 days. It only shows up when it\'s sunlit while your sky is dark, near dawn or dusk.</p>'}
       <div class="wiki" data-wiki><span class="muted">Loading from Wikipedia…</span></div>
-      <div class="cardActions"><button class="pill" data-pt>◎ Point me there</button>${passes.length ? '<button class="pill" data-next>Show next pass</button>' : ''}</div>`,
+      <div class="cardActions"><button class="pill" data-pt>◎ Point me there</button>${passes.length ? '<button class="pill" data-next>Show next pass</button>' : ''}<button class="pill" data-share>↗ Share</button></div>`,
       bind: (el) => {
         el.querySelector('[data-pt]').onclick = () => SG.setTarget(o);
+        el.querySelector('[data-share]').onclick = () => SG.shareObj(o);
         if (passes.length) el.querySelector('[data-next]').onclick = () => jumpTo(new Date(passes[0].start.getTime() - 60000), `${o.name} pass`, o);
         wikiInto(el.querySelector('[data-wiki]'), [o.wiki]);
       }
@@ -479,10 +481,11 @@
         <p><b>What we still don't know:</b> ${esc(m.unknown)}</p>
         <p class="light">✦ ${esc(m.wow)}</p>
         <div class="wiki" data-wiki><span class="muted">Loading from Wikipedia…</span></div>
-        <div class="cardActions">${tg ? `<button class="pill" data-pt>◎ Where is it in the sky?</button>` : ''}<button class="pill" data-next>Next mystery →</button></div>`,
+        <div class="cardActions">${tg ? `<button class="pill" data-pt>◎ Where is it in the sky?</button>` : ''}<button class="pill" data-next>Next mystery →</button><button class="pill" data-share>↗ Share</button></div>`,
       bind: (el) => {
         if (tg) el.querySelector('[data-pt]').onclick = () => { SG.setTarget(tg); SG.closeCard(); };
         el.querySelector('[data-next]').onclick = () => SG.openCard(next);
+        el.querySelector('[data-share]').onclick = () => shareLink(linkFor('mystery', { id: m.id }), `${m.q} ✦ Stargaze`);
         wikiInto(el.querySelector('[data-wiki]'), [m.wiki]);
       }
     };
@@ -548,40 +551,179 @@
   });
 
   // =====================================================================
-  // 10. SHARE A SKY (link that opens to this date, place and view)
+  // 10. SHAREABLE LINKS
+  //   ?t=…&lat=…&lon=…&az=…&alt=…&fov=…   an exact sky (date, place, view)
+  //   ?look=planet:Jupiter                  live: point at something from wherever they are
+  //   ?az=…&alt=…                           live: look this way
+  //   ?moment=galileo                       a Moment in history
+  //   ?mystery=blackholes                   a Mysteries of the Universe card
+  //   + &note=…                             optional message
   // =====================================================================
-  function shareUrl(note) {
-    const d = SG.now(), { az, alt } = SG.enuToAzAlt(SG.cam().f), p = new URLSearchParams();
-    p.set('t', d.toISOString()); p.set('lat', state.lat.toFixed(3)); p.set('lon', state.lon.toFixed(3));
-    p.set('az', az.toFixed(1)); p.set('alt', alt.toFixed(1)); p.set('fov', Math.round(state.fov));
-    const tg = state.target; if (tg && ['planet', 'star', 'dso', 'con'].includes(tg.kind)) p.set('look', tg.kind + ':' + (tg.kind === 'dso' ? tg.id : tg.kind === 'con' ? tg.id : tg.name));
-    if (state.event) p.set('place', state.event.place);
-    if (note) p.set('note', note);
-    return `${location.origin}${location.pathname}?${p.toString()}`;
+  const base = () => `${location.origin}${location.pathname}`;
+  function objRef(o) {
+    if (!o) return '';
+    if (o.kind === 'planet') return 'planet:' + o.name;
+    if (o.kind === 'dso') return 'dso:' + o.id;
+    if (o.kind === 'con') return 'con:' + o.id;
+    if (o.kind === 'radiant') return 'shower:' + o.sh.id;
+    if (o.kind === 'sat') return 'sat:' + o.id;
+    if (o.kind === 'star') return o.name ? 'star:' + o.name : `radec:${o.ra.toFixed(3)},${o.dec.toFixed(3)}`;
+    if (o.kind === 'point') return `radec:${(Math.atan2(o.eqj[1], o.eqj[0]) / DEG + 360) % 360},${Math.asin(o.eqj[2]) / DEG}|${o.name}`;
+    return '';
   }
-  async function share(note) {
-    const url = shareUrl(note), title = 'A sky for you ✦ Stargaze';
-    const text = note ? `${note}` : `The sky on ${fmtDate(SG.now())}`;
+  function objFromRef(ref) {
+    if (!ref) return null;
+    const i = ref.indexOf(':'), k = ref.slice(0, i), v = ref.slice(i + 1);
+    if (k === 'shower') return radiants.find(r => r.sh.id === v) || null;
+    if (k === 'sat') return satObjs.find(x => String(x.id) === v) || null;
+    if (k === 'radec') {
+      const [pos, label] = v.split('|'), [ra, dec] = pos.split(',').map(Number);
+      if (isNaN(ra) || isNaN(dec)) return null;
+      const st = stars.find(x => Math.abs(x.ra - ra) < 0.01 && Math.abs(x.dec - dec) < 0.01);
+      return st || pointObj(ra, dec, label || 'Shared spot');
+    }
+    return findObj({ [k]: v });
+  }
+  function linkFor(kind, opts = {}) {
+    const p = new URLSearchParams();
+    if (kind === 'sky') {
+      const d = SG.now(), { az, alt } = SG.enuToAzAlt(SG.cam().f);
+      p.set('t', d.toISOString()); p.set('lat', state.lat.toFixed(3)); p.set('lon', state.lon.toFixed(3));
+      p.set('az', az.toFixed(1)); p.set('alt', alt.toFixed(1)); p.set('fov', Math.round(state.fov));
+      if (state.target && objRef(state.target)) p.set('look', objRef(state.target));
+      if (state.event && state.event.id !== 'shared') p.set('place', state.event.place);
+    } else if (kind === 'look') {
+      if (opts.obj) p.set('look', objRef(opts.obj));
+      else { const { az, alt } = SG.enuToAzAlt(SG.cam().f); p.set('az', az.toFixed(1)); p.set('alt', alt.toFixed(1)); p.set('fov', Math.round(state.fov)); }
+    } else if (kind === 'moment') p.set('moment', opts.id);
+    else if (kind === 'mystery') p.set('mystery', opts.id);
+    if (opts.note) p.set('note', opts.note);
+    return `${base()}?${p.toString()}`;
+  }
+  async function shareLink(url, text) {
+    const title = 'Stargaze ✦';
     try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(url); SG.toast('Link copied ✦'); } catch (e) { prompt('Copy this link:', url); }
+    await copyLink(url);
   }
-  function applySharedLink() {
-    const q = new URLSearchParams(location.search); if (!q.get('t')) return;
-    const d = new Date(q.get('t')); if (isNaN(d)) return;
-    const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
-    const [k, v] = (q.get('look') || ':').split(':');
-    const target = v ? { [k]: v } : null;
+  async function copyLink(url) {
+    try { await navigator.clipboard.writeText(url); SG.toast('Link copied ✦'); }
+    catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); SG.toast('Link copied ✦'); } catch (e2) { prompt('Copy this link:', url); } t.remove(); }
+  }
+  // quick share for a single object, moment or mystery (used by card buttons)
+  SG.shareObj = (o) => shareLink(linkFor('look', { obj: o }), `Look up! ${SG.displayName(o)} on Stargaze`);
+  SG.shareEvent = (ev) => ev.id === 'shared' || !(window.SKY_HISTORY || []).some(h => h.id === ev.id)
+    ? shareLink(linkFor('sky'), `${ev.title} ✦ Stargaze`)
+    : shareLink(linkFor('moment', { id: ev.id }), `${ev.title} ✦ Stargaze`);
+  SG.cardExtras.push((o) => (o.kind === 'star' || o.kind === 'planet' || o.kind === 'dso' || o.kind === 'con')
+    ? { html: '<button class="pill" data-share>↗ Share</button>', bind: (el) => { const b = el.querySelector('[data-share]'); if (b) b.onclick = () => SG.shareObj(o); } } : null);
+
+  // the Share panel (top-bar ↗ button)
+  let shareMode = 'sky';
+  SG.renderShare = () => {
+    const el = $('shareBody'); if (!el) return;
+    const tg = state.target, { az, alt } = SG.enuToAzAlt(SG.cam().f), d = SG.now();
+    const placeLabel = state.event ? state.event.place : state.locReal ? 'here' : 'Denver';
+    const liveLabel = tg ? `${SG.displayName(tg)}, from wherever they are, right when they open it` : `Looking ${SG.compass(az)}, ${Math.round(alt)}° up, from wherever they are, right when they open it`;
+    const opts = [
+      ['sky', 'This exact sky', `${fmtDate(d)}, ${fmtTime(d)} · ${placeLabel} · looking ${SG.compass(az)}${tg ? ` at ${SG.displayName(tg)}` : ''}`],
+      ['look', tg ? `${SG.displayName(tg)}, live` : 'This direction, live', liveLabel],
+    ];
+    if (state.event && (window.SKY_HISTORY || []).some(h => h.id === state.event.id)) opts.push(['moment', 'This moment in history', state.event.title]);
+    if (!opts.some(o => o[0] === shareMode)) shareMode = 'sky';
+    el.innerHTML = `<h3>Share</h3>
+      <div class="shareopts">${opts.map(([k, t, sub]) => `<button class="sopt${k === shareMode ? ' on' : ''}" data-k="${k}"><b>${esc(t)}</b><span>${esc(sub)}</span></button>`).join('')}</div>
+      <input class="xin" id="shareNote" maxlength="80" placeholder="Add a note (optional)" style="width:100%;margin-top:10px">
+      <div class="xrow"><button class="pill go" id="shareGo">Share ↗</button><button class="pill" id="shareCopy">Copy link</button><button class="pill" id="shareSave">★ Save</button></div>
+      <div class="muted" id="shareUrl" style="font-size:11px;margin-top:8px;word-break:break-all"></div>`;
+    const url = () => linkFor(shareMode, { obj: shareMode === 'look' ? tg : null, id: state.event && state.event.id, note: $('shareNote').value.trim() });
+    const show = () => { $('shareUrl').textContent = url(); };
+    el.querySelectorAll('.sopt').forEach(b => b.onclick = () => { shareMode = b.dataset.k; el.querySelectorAll('.sopt').forEach(x => x.classList.toggle('on', x === b)); show(); });
+    $('shareNote').oninput = show;
+    $('shareGo').onclick = () => shareLink(url(), $('shareNote').value.trim() || 'A sky for you ✦ Stargaze');
+    $('shareCopy').onclick = () => copyLink(url());
+    $('shareSave').onclick = () => SG.saveSky();
+    show();
+  };
+
+  function openExactSky(o) {
+    const d = new Date(o.t); if (isNaN(d)) return;
+    const lat = isNaN(o.lat) ? state.lat : o.lat, lon = isNaN(o.lon) ? state.lon : o.lon;
+    const look = objFromRef(o.look);
+    const t = look ? (look.kind === 'planet' ? { planet: look.name } : look.kind === 'dso' ? { dso: look.id } : look.kind === 'con' ? { con: look.id } : look.kind === 'star' && look.name ? { star: look.name } : null) : null;
     SG.goToEvent({
-      id: 'shared', title: q.get('note') || 'A sky shared with you', date: `${fmtDate(d)}, ${fmtTime(d)}`,
-      place: q.get('place') || `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`,
-      lat: isNaN(lat) ? state.lat : lat, lon: isNaN(lon) ? state.lon : lon,
-      utc: [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()],
+      id: o.id || 'shared', title: o.title, date: `${fmtDate(d)}, ${fmtTime(d)}`,
+      place: o.place || `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`,
+      lat, lon, utc: [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()],
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      target, view: { az: parseFloat(q.get('az')) || 180, alt: parseFloat(q.get('alt')) || 30 }, fov: parseFloat(q.get('fov')) || 70,
-      text: 'Someone shared this exact sky with you: this date, this place, looking this way. Drag around to explore it, or tap Back to now to see your own sky tonight.'
+      target: t, view: { az: isNaN(o.az) ? 180 : o.az, alt: isNaN(o.alt) ? 30 : o.alt }, fov: o.fov || 70, text: o.text
     });
-    if (!target) { state.yaw = parseFloat(q.get('az')) || 180; state.pitch = parseFloat(q.get('alt')) || 30; }
+    if (!t) { state.yaw = isNaN(o.az) ? 180 : o.az; state.pitch = isNaN(o.alt) ? 30 : o.alt; }
   }
+
+  // ---------- saved skies (stored on this device) ----------
+  me.saved = me.saved || [];
+  function captureSky() {
+    const d = SG.now(), { az, alt } = SG.enuToAzAlt(SG.cam().f);
+    const place = state.event ? state.event.place : state.locReal ? 'My location' : 'Denver';
+    const ev = state.event && (window.SKY_HISTORY || []).some(h => h.id === state.event.id) ? state.event.id : null;
+    return { id: 's' + Date.now().toString(36), name: state.event && state.event.id !== 'shared' ? state.event.title : `${fmtDate(d)} · ${place}`,
+      t: d.toISOString(), lat: +state.lat.toFixed(4), lon: +state.lon.toFixed(4), place, az: +az.toFixed(1), alt: +alt.toFixed(1), fov: Math.round(state.fov),
+      look: state.target ? objRef(state.target) : '', eventId: ev, savedAt: Date.now() };
+  }
+  SG.saveSky = () => { const s = captureSky(); me.saved.unshift(s); saveMe(); SG.toast(`★ Saved "${s.name}"`); return s; };
+  function openSaved(s) {
+    SG.closePanels();
+    const ev = s.eventId && (window.SKY_HISTORY || []).find(h => h.id === s.eventId);
+    if (ev) { SG.goToEvent(ev); if (state.mode === 'drag') SG.flyTo(SG.azAltToEnu(s.az, s.alt)); return; }
+    openExactSky({ ...s, id: 'saved', title: s.name, text: `Your saved sky from ${s.place}. Drag around to explore it, or tap Back to now to return to tonight.` });
+  }
+  SG.renderSaved = () => {
+    const el = $('savedSkies'); if (!el) return;
+    el.innerHTML = `<div class="row" style="margin-top:16px"><h3 style="margin:0">Saved skies</h3><button class="pill" id="saveSkyBtn">★ Save this sky</button></div>` +
+      (me.saved.length ? `<ul class="xlist">${me.saved.map((s, i) => `<li data-i="${i}"><div class="l"><b>${esc(s.name)}</b><br><span class="muted">${s.name.startsWith(fmtDate(new Date(s.t))) ? esc(fmtTime(new Date(s.t))) : esc(fmtDate(new Date(s.t))) + ', ' + esc(fmtTime(new Date(s.t)))} · looking ${SG.compass(s.az)}</span></div><span class="r"><button class="pill" data-ren="${i}" aria-label="Rename">✎</button> <button class="pill" data-sh="${i}" aria-label="Share">↗</button> <button class="pill" data-del="${i}" aria-label="Delete">✕</button></span></li>`).join('')}</ul>`
+        : '<p class="muted" style="margin:6px 0 0">Save any sky (a birthday, tonight\'s view, a moment in history) to come back to it later. Saved on this phone.</p>');
+    $('saveSkyBtn').onclick = () => { SG.saveSky(); SG.renderSaved(); };
+    el.querySelectorAll('li[data-i]').forEach(li => li.onclick = (e) => {
+      const i = +li.dataset.i, s = me.saved[i];
+      if (e.target.closest('[data-del]')) { e.stopPropagation(); me.saved.splice(i, 1); saveMe(); SG.renderSaved(); return; }
+      if (e.target.closest('[data-sh]')) { e.stopPropagation(); const p = new URLSearchParams({ t: s.t, lat: s.lat, lon: s.lon, az: s.az, alt: s.alt, fov: s.fov, place: s.place, note: s.name }); if (s.look) p.set('look', s.look); shareLink(`${base()}?${p}`, s.name); return; }
+      if (e.target.closest('[data-ren]')) { e.stopPropagation(); const n = prompt('Name this sky', s.name); if (n && n.trim()) { s.name = n.trim().slice(0, 60); saveMe(); SG.renderSaved(); } return; }
+      openSaved(s);
+    });
+  };
+
+  // open a shared link
+  let pendingLook = null, sawRealLoc = false;
+  function applySharedLink() {
+    const q = new URLSearchParams(location.search), note = q.get('note');
+    const showNote = () => { if (note) setTimeout(() => SG.toast(`✉ ${note}`, 6000), 400); };
+    if (q.get('moment')) {
+      const ev = (window.SKY_HISTORY || []).find(h => h.id === q.get('moment'));
+      if (ev) { SG.goToEvent(ev); showNote(); }
+      return;
+    }
+    if (q.get('mystery')) {
+      const m = MYST.find(x => x.id === q.get('mystery'));
+      if (m) { SG.openCard(m); showNote(); }
+      return;
+    }
+    if (q.get('t')) {
+      openExactSky({ t: q.get('t'), lat: parseFloat(q.get('lat')), lon: parseFloat(q.get('lon')), place: q.get('place'), look: q.get('look'),
+        az: parseFloat(q.get('az')), alt: parseFloat(q.get('alt')), fov: parseFloat(q.get('fov')), title: note || 'A sky shared with you',
+        text: 'Someone shared this exact sky with you: this date, this place, looking this way. Drag around to explore it, or tap Back to now to see your own sky tonight.' });
+      return;
+    }
+    // live links: their own sky, right now
+    const look = objFromRef(q.get('look'));
+    if (look) { pendingLook = look; SG.setTarget(look, true); SG.openCard(look); showNote(); return; }
+    if (q.get('az')) {
+      state.yaw = parseFloat(q.get('az')) || 180; state.pitch = parseFloat(q.get('alt')) || 30;
+      if (q.get('fov')) state.fov = parseFloat(q.get('fov')) || state.fov;
+      showNote();
+    }
+  }
+  // once their real location arrives, re-aim at the shared object
+  SG.onSky.push(() => { if (pendingLook && state.locReal && !sawRealLoc) { sawRealLoc = true; if (state.mode === 'drag') SG.flyTo(pendingLook.enu); } });
 
   // =====================================================================
   // DEEP SKY UP TONIGHT
@@ -651,10 +793,6 @@
       const list = namedObjs();
       el.innerHTML = list.length ? `<ul class="xlist">${list.map(({ n, s }, i) => `<li data-i="${i}"><div class="l"><b style="color:#ffb3dc">♥ ${esc(n.name)}</b><br><span class="muted">${esc(s.name || SG.displayName(s))} in ${esc(SG.conName[s.con] || '')}</span></div><span class="r">${SG.altOf(s) > 0 ? Math.round(SG.altOf(s)) + '° up' : 'not up'}</span></li>`).join('')}</ul>` : '<p class="muted">Tap any star and choose <b>☆ Name this star</b> to give it a name, like "Our star" or "Grandma\'s star." Names are saved on this phone.</p>';
       el.querySelectorAll('li').forEach(li => li.onclick = () => { const { s } = list[+li.dataset.i]; SG.closePanels(); SG.setTarget(s); SG.openCard(s); });
-    } },
-    { title: 'Share this sky', render: (el) => {
-      el.innerHTML = `<p class="muted" style="margin:0 0 6px">Send a link that opens Stargaze at this exact date, place and view.</p><div class="xrow" style="margin-top:0"><input class="xin" id="shareNote" maxlength="60" placeholder="Add a note (optional)" style="flex:1"><button class="pill" id="shareGo">Share ↗</button></div>`;
-      $('shareGo').onclick = () => { const n = $('shareNote').value.trim(); share(n); };
     } },
   );
 
