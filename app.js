@@ -830,10 +830,18 @@
     state.lat = p.latitude; state.lon = p.longitude; state.placeTz = p.timezone || null; state.placePicked = true;
     state.locLabel = [p.name, p.country_code && p.country_code !== 'US' ? p.country : p.admin1].filter(Boolean).join(', ');
     state.locReal = false;
-    if (keepWall) state.baseTime = placeWallToMs(keepWall.y, keepWall.mo, keepWall.d, keepWall.h, keepWall.mi);
+    // Same local clock time at the new place (so 9:30 pm here shows 9:30 pm there),
+    // or 9 pm that evening if that would be daylight there.
+    let w = keepWall;
+    if (!w) { const n = new Date(Date.now() + state.timeOffsetMin * 60000); w = { y: n.getFullYear(), mo: n.getMonth() + 1, d: n.getDate(), h: n.getHours(), mi: n.getMinutes() }; }
+    state.timeOffsetMin = 0; $('timeSlider').value = 0;
+    state.baseTime = placeWallToMs(w.y, w.mo, w.d, w.h, w.mi);
+    updateSky();
+    let note = '';
+    if (sunAlt > -6) { state.baseTime = placeWallToMs(w.y, w.mo, w.d, 21, 0); updateSky(); note = ' (it\'s daylight then, so here\'s 9 pm)'; }
     $('placeIn').value = ''; $('placeRes').innerHTML = '';
-    updateSky(); updateStatus(); syncPicker();
-    toast(`Now viewing the sky from ${state.locLabel}`);
+    updateStatus(); syncPicker();
+    toast(`${state.locLabel}: ${fmtPlace(state.baseTime)}${note}`, 4500);
   }
   function clearPlace() { state.placeTz = null; state.placePicked = false; }
 
@@ -952,7 +960,7 @@
   const fmtLon = (v) => `${Math.abs(v).toFixed(3)}° ${v >= 0 ? 'E' : 'W'}`;
   function updateStatus() {
     const d = now();
-    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.placePicked ? fmtPlace(d.getTime(), state.baseTime !== null) : state.baseTime !== null ? fmtLocal(d) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.placePicked ? fmtPlace(d.getTime()) : state.baseTime !== null ? fmtLocal(d) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('status').innerHTML = `<b>${esc(t)}</b>${state.timeOffsetMin && state.baseTime === null ? ' (shifted)' : ''} · ${esc(state.locLabel)}`;
     $('timeLive').textContent = state.event ? `History: ${state.event.title}` : state.baseTime !== null ? 'Custom date (clock paused)' : 'Live';
     $('timeNow').style.display = (state.baseTime !== null || state.timeOffsetMin) ? '' : 'none';
@@ -1025,6 +1033,7 @@
   $('locBtn').addEventListener('click', () => getLocation(false));
   if (state.night) { document.body.classList.add('night'); $('bNight').classList.add('on'); }
 
+  cam = dragBasis();
   setMode('drag'); updateSky(); updateStatus(); requestAnimationFrame(frame);
   // service worker + "new version ready" prompt
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
