@@ -228,6 +228,7 @@
     }
     return null;
   }
+  SG.sfTarget = sfTarget;
   SG.onSky.push((toEnu) => { for (const k in scifiPoints) toEnu(scifiPoints[k].eqj, scifiPoints[k].enu); });
   // never-rises / always-up note for a star at this latitude
   function visNote(o) {

@@ -143,7 +143,7 @@
       p.distAu = eq.dist;
       try { p.mag = A.Illumination(body, time).mag; } catch (e) { p.mag = p.name === 'Sun' ? -26.7 : 0; }
     }
-    sunAlt = planets[0].alt;
+    sunAlt = state.forceNight ? Math.min(planets[0].alt, -20) : planets[0].alt;
     { const sp = Math.acos(Math.max(-1, Math.min(1, dot(planets[0].enu, planets[1].enu)))) / DEG; eclipse = sunAlt > -2 ? Math.max(0, Math.min(1, (0.56 - sp) / 0.5)) : 0; }
     moonInfo = { phaseAng: A.MoonPhase(time), frac: A.Illumination(A.Body.Moon, time).phase_fraction };
     lstHours = ((A.SiderealTime(time) + state.lon / 15) % 24 + 24) % 24;
@@ -626,7 +626,12 @@
       if (auto) { if (state.target !== auto) setTarget(auto, true); }
       else if (state.target && state.target !== o) clearTarget();
     }
-    if (SG.cards[o.kind]) { state.selected = o; cardToken++; const r = SG.cards[o.kind](o); $('cardBody').innerHTML = r.html; $('card').classList.add('open'); $('card').scrollTop = 0; if (r.bind) r.bind($('cardBody')); return; }
+    if (SG.cards[o.kind]) {
+      state.selected = o; cardToken++; const r = SG.cards[o.kind](o); $('cardBody').innerHTML = r.html; $('card').classList.add('open'); $('card').scrollTop = 0; if (r.bind) r.bind($('cardBody'));
+      const ex = SG.cardExtras.map(f => f(o)).filter(Boolean);
+      if (ex.length) { const ca = $('cardBody').querySelector('.cardActions'); if (ca) ca.insertAdjacentHTML('afterbegin', ex.map(e => e.html).join('')); else $('cardBody').insertAdjacentHTML('beforeend', `<div class="cardActions">${ex.map(e => e.html).join('')}</div>`); ex.forEach(e => e.bind && e.bind($('cardBody'))); }
+      return;
+    }
     state.selected = o;
     const { az, alt } = o.kind === 'planet' ? { az: o.az, alt: o.alt } : enuToAzAlt(o.enu);
     const pos = `<span>${compass(az)} · ${Math.round(az)}°</span><span>${alt >= 0 ? Math.round(alt) + '° up' : 'below horizon'}</span>`;
@@ -1076,7 +1081,7 @@
   }
 
   Object.assign(SG, { A, DEG, state, stars, planets, dsos, conLabels, conName, conById, project, segment, polyline, toCam, onScreen, radecToEqj, azAltToEnu, enuToAzAlt, dot, cross, norm, esc, toast, setTarget, clearTarget, openCard, closeCard, closePanels, openPanel, now, updateSky, flyTo, displayName, compass, wikiSummary, goToEvent, backToNow, setMode, getLocation, altOf, renderExplore, lightYearLine, colorWord,
-    ctx: () => ctx, size: () => ({ W, H, F, DPR }), cam: () => cam, sunAlt: () => sunAlt, moon: () => moonInfo, addVisible: (obj, x, y, pri) => visible.push({ obj, x, y, pri }), pink, fmtLat, fmtLon, save });
+    ctx: () => ctx, size: () => ({ W, H, F, DPR }), cam: () => cam, sunAlt: () => sunAlt, moon: () => moonInfo, updateStatus: () => updateStatus(), addVisible: (obj, x, y, pri) => visible.push({ obj, x, y, pri }), pink, fmtLat, fmtLon, save });
   for (const f of SG.onReady) { try { f(); } catch (e) { console.error(e); } }
   SG.pickPlace = pickPlace;
   window.__sky = { goToEvent, backToNow, state, stars, planets, dsos, conLabels, openCard, setTarget, openPanel, runSearch };

@@ -27,6 +27,8 @@ const PROBES = [
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const ymdhm = (d) => `${ymd(d)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+const fetchProbeAt = (p, start, stop) => fetchProbe({ ...p, hm: true }, start, stop);
 
 async function fetchProbe(p, start, stop) {
   for (const cmd of (p.cmds || [p.cmd])) {
@@ -40,7 +42,7 @@ async function fetchOne(p, cmd, start, stop) {
   const q = new URLSearchParams({
     format: 'json', COMMAND: `'${cmd}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
     CENTER: p.center === 'earth' ? "'500@399'" : "'500@10'", REF_PLANE: 'FRAME', VEC_TABLE: '1', OUT_UNITS: 'AU-D', CSV_FORMAT: 'YES',
-    START_TIME: `'${ymd(start)}'`, STOP_TIME: `'${ymd(stop)}'`, STEP_SIZE: `'${Math.round(p.step * 24 * 60)} min'`,
+    START_TIME: `'${p.hm ? ymdhm(start) : ymd(start)}'`, STOP_TIME: `'${p.hm ? ymdhm(stop) : ymd(stop)}'`, STEP_SIZE: `'${Math.max(1, Math.round(p.step * 24 * 60))} min'`,
   });
   const r = await fetch(`https://ssd.jpl.nasa.gov/api/horizons.api?${q}`, { headers: { 'User-Agent': 'stargaze.observer' } });
   if (!r.ok) return null;
@@ -73,7 +75,37 @@ async function fetchAll(list, start, stop) {
   return out;
 }
 
+// Whole journeys, for "Follow the journey": where each one has been (and, for missions under way, where it's headed).
+// start/stop are dates, or numbers = days from today.
+const TRACKS = {
+  voyager1: ['1977-10-05', 0, 10], voyager2: ['1977-09-25', 0, 10], newhorizons: ['2006-02-20', 0, 10],
+  pioneer10: ['1972-04-01', 0, 10], pioneer11: ['1973-05-05', 0, 10], jwst: ['2021-12-27', 0, 2],
+  parker: ['2018-08-20', 0, 1], clipper: ['2024-10-20', '2030-04-11', 3], juice: ['2023-04-20', '2031-07-20', 3],
+  lucy: ['2021-10-20', '2027-09-01', 3], psyche: ['2023-10-20', '2029-08-10', 3],
+  oumuamua: ['2017-07-01', '2018-03-01', 1], borisov: ['2019-07-01', '2020-06-01', 2], atlas3i: ['2025-06-01', '2026-06-01', 2],
+  halley: ['1985-08-01', '1986-08-01', 2], apophis: ['2029-04-13T06:00', '2029-04-14T12:00', 0.01], yr4: ['2024-12-01', '2025-06-01', 2],
+  bennu: [-365, 365, 4], ceres: [-200, 200, 2], vesta: [-200, 200, 2],
+};
+async function trackHandler(id, res) {
+  const t = TRACKS[id], p = PROBES.find(x => x.id === id);
+  if (!t || !p) { res.status(404).json({ error: 'unknown' }); return; }
+  const day = (v) => typeof v === 'number' ? new Date(Date.now() + v * 86400000) : new Date(v + (v.length > 10 ? ':00Z' : 'T00:00:00Z'));
+  const spec = { ...p, step: t[2] };
+  let got = null;
+  for (const stop of [day(t[1]), day(0)]) { // future legs may be past the end of the predicted trajectory; fall back to today
+    for (let attempt = 0; attempt < 3 && !got; attempt++) {
+      got = await fetchProbeAt(spec, day(t[0]), stop).catch(() => null);
+      if (!got) await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
+    }
+    if (got) break;
+  }
+  if (!got) { res.setHeader('Cache-Control', 'no-store'); res.status(502).json({ error: 'Horizons unavailable' }); return; }
+  res.setHeader('Cache-Control', 'public, s-maxage=604800, stale-while-revalidate=604800');
+  res.status(200).json(got);
+}
+
 export default async function handler(req, res) {
+  if (req.query.track) return trackHandler(String(req.query.track), res);
   const now = new Date();
   const start = new Date(now.getTime() - 2 * 86400000), stop = new Date(now.getTime() + 60 * 86400000);
   const probes = (await fetchAll(PROBES, start, stop)).filter(Boolean);

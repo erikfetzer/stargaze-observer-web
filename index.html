@@ -161,6 +161,16 @@
   .ver { text-align: center; font-size: 11px; color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
   #updateBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); z-index: 65; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.6); border-radius: 14px; padding: 8px 10px 8px 14px; font-size: 13px; width: max-content; max-width: calc(100% - 20px); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 30px rgba(0,0,0,0.4); }
   #updateBar span { flex: 1; }
+  /* Follow the journey */
+  #jbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-b)); z-index: 60; width: min(520px, calc(100vw - 20px)); background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.5); border-radius: 16px; padding: 10px 12px; display: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  #jbar.open { display: block; }
+  #jbar .jt { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  #jbar .jt span { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+  #jCap { font-size: 14px; margin: 4px 0 8px; min-height: 1.3em; }
+  #jbar .jprog { height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+  #jbar .jprog i { display: block; height: 100%; width: 0; background: var(--accent); }
+  #jbar .jbtns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .pill.jgo { border-color: rgba(255, 207, 110, 0.6); }
   /* Telescope view */
   #scope { position: fixed; inset: 0; z-index: 75; background: #000; display: none; flex-direction: column; }
   #scope.open { display: flex; }
@@ -378,6 +388,7 @@
   <script src="probes.js"></script>
   <script src="zoom.js"></script>
   <script src="satellites.js"></script>
+  <script src="journey.js"></script>
   <script src="tour.js"></script>
 </body>
 </html>

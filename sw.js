@@ -3,7 +3,7 @@
 // so every deploy gets a fresh cache and triggers the update prompt.
 const BUILD = '__BUILD__';
 const CACHE = 'stargaze-b-' + BUILD;
-const ASSETS = ['./', 'index.html', 'app.js', 'features.js', 'probes.js', 'zoom.js', 'satellites.js', 'tour.js', 'sky-data.js', 'sky-extra.js', 'insights.js', 'history.js', 'mysteries.js', 'scifi.js', 'milkyway.js',
+const ASSETS = ['./', 'index.html', 'app.js', 'features.js', 'probes.js', 'zoom.js', 'satellites.js', 'journey.js', 'tour.js', 'sky-data.js', 'sky-extra.js', 'insights.js', 'history.js', 'mysteries.js', 'scifi.js', 'milkyway.js',
   'astronomy.min.js', 'satellite.min.js', 'version.js', 'manifest.webmanifest', 'logo.svg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -282,7 +282,7 @@
   // when zoomed in on empty sky, offer real photos of that spot
   let hintEl = null;
   SG.onFrame.push(() => {
-    const show = state.fov < 3 && !$('scope')?.classList.contains('open') && !document.getElementById('card').classList.contains('open');
+    const show = state.fov < 3 && !(SG.journeyActive && SG.journeyActive()) && !$('scope')?.classList.contains('open') && !document.getElementById('card').classList.contains('open');
     if (!hintEl) {
       hintEl = document.createElement('button'); hintEl.id = 'scopeHint'; hintEl.className = 'pill';
       hintEl.textContent = '🔭 See real telescope photos here';
