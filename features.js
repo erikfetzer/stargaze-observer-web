@@ -771,13 +771,26 @@
     { title: 'Space stations', render: (el) => {
       if (tleStatus === 'loading') { el.innerHTML = '<p class="muted">Loading orbits…</p>'; setTimeout(() => SG.renderExplore(), 1500); return; }
       if (tleStatus !== 'ok') { el.innerHTML = '<p class="muted">Couldn\'t load satellite orbits (offline?).</p>'; return; }
+      // every station, wherever it is right now (tap to find it, even below the horizon)
+      const now = SG.now().getTime(), gd = { latitude: state.lat * DEG, longitude: state.lon * DEG, height: 0 };
+      const stations = satObjs.filter(o => o.satrec).map(o => {
+        const l = satLook(o, new Date(now), gd) || {};
+        const passes = findPasses(o, now, 72), nextVis = passes.find(p => p.visible), next = passes[0];
+        return { o, l, nextVis, next };
+      });
       const rows = [];
-      for (const o of satObjs) if (o.satrec) for (const p of findPasses(o, Date.now(), 72)) if (p.visible) rows.push({ o, p });
+      for (const x of stations) for (const p of findPasses(x.o, now, 72)) if (p.visible) rows.push({ o: x.o, p });
       rows.sort((a, b) => a.p.start - b.p.start);
-      const live = satObjs.filter(o => o.alt > 0);
-      el.innerHTML = (live.length ? `<p>Up right now: ${live.map(o => `<b>${esc(o.name)}</b> (${SG.compass(o.az)}, ${Math.round(o.alt)}°)`).join(', ')}</p>` : '') +
+      el.innerHTML = `<ul class="xlist">${stations.map((x, i) => {
+        const up = x.l.alt > 0, lit = x.l.sunlit && SG.sunAlt() < -4;
+        const where = up ? `${SG.compass(x.l.az)}, ${Math.round(x.l.alt)}° up${lit ? ' · sunlit, look now!' : ''}` : `below the horizon (${SG.compass(x.l.az)}, ${Math.round(x.l.alt)}°)`;
+        const nxt = x.nextVis ? `next bright pass ${fmtDay(x.nextVis.start)}, ${fmtTime(x.nextVis.start)}` : x.next ? `next overhead ${fmtDay(x.next.start)}, ${fmtTime(x.next.start)} (not visible)` : '';
+        return `<li data-s="${i}"><div class="l"><b>${esc(x.o.full)}</b><br><span class="muted">${esc(where)}${x.l.height ? ` · ${Math.round(x.l.height)} km up` : ''}${nxt ? '<br>' + esc(nxt) : ''}</span></div><span class="r">${up ? '<span style="color:#8fe3aa">up now</span>' : 'find →'}</span></li>`;
+      }).join('')}</ul>` +
+        `<h3 style="margin:14px 0 6px;font-size:14px">Bright passes, next 3 days</h3>` +
         (rows.length ? `<ul class="xlist">${rows.slice(0, 6).map((x, i) => `<li data-i="${i}"><div class="l"><b>${esc(x.o.name)}</b> · ${esc(fmtDay(x.p.start))}, ${esc(fmtTime(x.p.start))}<br><span class="muted">${Math.round((x.p.end - x.p.start) / 60000) + 1} min · up to ${Math.round(x.p.maxAlt)}° · ${SG.compass(x.p.startAz)} → ${SG.compass(x.p.endAz)}</span></div><span class="r">watch →</span></li>`).join('')}</ul>` : '<p class="muted">No bright passes in the next 3 days from here. They\'re only visible near dawn or dusk, when the station is sunlit and your sky is dark.</p>');
-      el.querySelectorAll('li').forEach(li => li.onclick = () => { const x = rows.slice(0, 6)[+li.dataset.i]; jumpTo(new Date(x.p.start.getTime() - 60000), `${x.o.name} pass`, x.o); });
+      el.querySelectorAll('li[data-s]').forEach(li => li.onclick = () => { const o = stations[+li.dataset.s].o; SG.closePanels(); SG.setTarget(o); SG.openCard(o); });
+      el.querySelectorAll('li[data-i]').forEach(li => li.onclick = () => { const x = rows.slice(0, 6)[+li.dataset.i]; jumpTo(new Date(x.p.start.getTime() - 60000), `${x.o.name} pass`, x.o); });
     } },
     { title: 'Next eclipses from here', render: (el) => {
       el.innerHTML = '<p class="muted">Calculating…</p>';
