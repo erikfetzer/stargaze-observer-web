@@ -190,7 +190,8 @@
     const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
     if (so) {
       const r = cross(f, u), t = so * DEG;
-      u = [-Math.sin(t)*r[0] + Math.cos(t)*u[0], -Math.sin(t)*r[1] + Math.cos(t)*u[1], -Math.sin(t)*r[2] + Math.cos(t)*u[2]];
+      // landscape: angle 90 = phone turned counter-clockwise, so the device's right edge (+x = r) is now 'up' on screen
+      u = [Math.sin(t)*r[0] + Math.cos(t)*u[0], Math.sin(t)*r[1] + Math.cos(t)*u[1], Math.sin(t)*r[2] + Math.cos(t)*u[2]];
     }
     target = { f, u };
   }
