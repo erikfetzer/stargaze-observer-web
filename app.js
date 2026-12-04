@@ -26,7 +26,7 @@
   ];
   const state = {
     lat: 39.7392, lon: -104.9903, locLabel: 'Denver (default)', locReal: false,
-    timeOffsetMin: 0, baseTime: null, event: null, home: null,
+    timeOffsetMin: 0, baseTime: null, event: null, home: null, placeTz: null, placePicked: false,
     mode: 'drag',            // 'sensors' | 'drag'
     camera: false, night: false,
     layers: Object.fromEntries(LAYERS.map(l => [l[0], l[2]])),
@@ -742,7 +742,7 @@
     return null;
   }
   function goToEvent(ev) {
-    if (!state.event) state.home = { lat: state.lat, lon: state.lon, locLabel: state.locLabel, locReal: state.locReal };
+    if (!state.event) state.home = { lat: state.lat, lon: state.lon, locLabel: state.locLabel, locReal: state.locReal, placeTz: state.placeTz, placePicked: state.placePicked };
     state.event = ev;
     document.body.classList.toggle('pink', ev.theme === 'pink');
     state.lat = ev.lat; state.lon = ev.lon; state.locLabel = ev.place;
@@ -772,11 +772,78 @@
     state.event = null; marks = []; clearTarget(); document.body.classList.remove('pink');
     updateSky(); updateStatus(); syncPicker();
   }
+  // ----- time zone helpers (for a place picked in the Where search) -----
+  function tzParts(ms, tz) {
+    try {
+      const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', era: 'short' });
+      const o = {}; for (const p of f.formatToParts(new Date(ms))) o[p.type] = p.value;
+      let y = +o.year; if (o.era && /^B/i.test(o.era)) y = 1 - y;
+      return { y, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second };
+    } catch (e) { return null; }
+  }
+  const utcOf = (y, mo, d, h, mi, s = 0) => { const t = new Date(Date.UTC(2000, mo - 1, d, h, mi, s)); t.setUTCFullYear(y); return t.getTime(); };
+  // offset (ms) of a zone at an instant; falls back to local solar time before modern time zones
+  function tzOffsetMs(ms, tz) {
+    const p = tz && tzParts(ms, tz);
+    if (!p || p.y < 1850) return state.lon / 15 * 3600000;
+    return utcOf(p.y, p.mo, p.d, p.h, p.mi, p.s) - ms;
+  }
+  // wall-clock time at the chosen place -> real instant
+  function placeWallToMs(y, mo, d, h, mi) {
+    const guess = utcOf(y, mo, d, h, mi);
+    const off1 = tzOffsetMs(guess, state.placeTz), t1 = guess - off1;
+    const off2 = tzOffsetMs(t1, state.placeTz);
+    return guess - off2;
+  }
+  function placeWall(ms) { // the reverse, for showing times at the place
+    const t = new Date(ms + tzOffsetMs(ms, state.placeTz));
+    return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds() };
+  }
+  function fmtPlace(ms, withTime = true, withSec = false) {
+    const p = placeWall(ms), h12 = ((p.h + 11) % 12) + 1;
+    let zone = '';
+    if (state.placeTz && p.y >= 1850) { try { zone = ' ' + new Intl.DateTimeFormat('en-US', { timeZone: state.placeTz, timeZoneName: 'short' }).formatToParts(new Date(ms)).find(x => x.type === 'timeZoneName').value; } catch (e) {} }
+    else if (withTime) zone = ' solar time';
+    return `${MONTHS[p.mo - 1]} ${p.d}, ${yearStr(p.y)}` + (withTime ? `, ${h12}:${pad(p.mi)}${withSec ? ':' + pad(p.s) : ''} ${p.h < 12 ? 'am' : 'pm'}${zone}` : '');
+  }
+
+  // ----- Where: search any place on Earth (Open-Meteo geocoding, free, no key) -----
+  let placeTimer = null, placeResults = [];
+  function placeSearch(q) {
+    clearTimeout(placeTimer);
+    const ul = $('placeRes');
+    if (q.trim().length < 2) { ul.innerHTML = ''; return; }
+    placeTimer = setTimeout(async () => {
+      try {
+        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.trim())}&count=6&language=en&format=json`);
+        const j = await r.json(); placeResults = j.results || [];
+      } catch (e) { placeResults = null; }
+      if (placeResults === null) { ul.innerHTML = '<li class="t">Place search needs a connection.</li>'; return; }
+      ul.innerHTML = placeResults.length ? placeResults.map((p, i) => `<li data-i="${i}"><b>${esc(p.name)}</b> <span class="t">${esc([p.admin1, p.country].filter(Boolean).join(', '))}</span></li>`).join('') : '<li class="t">No places found</li>';
+      ul.querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', () => pickPlace(placeResults[+li.dataset.i])));
+    }, 250);
+  }
+  function pickPlace(p) {
+    // keep the same wall-clock date/time, now read as local time at the new place
+    const keepWall = state.baseTime !== null ? placeWall(state.baseTime) : null;
+    if (state.event) { state.event = null; marks = []; clearTarget(); document.body.classList.remove('pink'); }
+    state.lat = p.latitude; state.lon = p.longitude; state.placeTz = p.timezone || null; state.placePicked = true;
+    state.locLabel = [p.name, p.country_code && p.country_code !== 'US' ? p.country : p.admin1].filter(Boolean).join(', ');
+    state.locReal = false;
+    if (keepWall) state.baseTime = placeWallToMs(keepWall.y, keepWall.mo, keepWall.d, keepWall.h, keepWall.mi);
+    $('placeIn').value = ''; $('placeRes').innerHTML = '';
+    updateSky(); updateStatus(); syncPicker();
+    toast(`Now viewing the sky from ${state.locLabel}`);
+  }
+  function clearPlace() { state.placeTz = null; state.placePicked = false; }
+
   function syncPicker() {
-    const d = now(), y = d.getFullYear();
-    $('pickMonth').value = String(d.getMonth() + 1); $('pickDay').value = d.getDate();
-    $('pickYear').value = y > 0 ? y : 1 - y; $('pickEra').value = y > 0 ? 'AD' : 'BC';
-    $('pickTime').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const d = now();
+    const w = state.placePicked ? placeWall(d.getTime()) : { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes() };
+    $('pickMonth').value = String(w.mo); $('pickDay').value = w.d;
+    $('pickYear').value = w.y > 0 ? w.y : 1 - w.y; $('pickEra').value = w.y > 0 ? 'AD' : 'BC';
+    $('pickTime').value = `${pad(w.h)}:${pad(w.mi)}`;
+    $('placeNow').textContent = state.event ? state.event.place : state.locLabel;
   }
   // local date/time text that also handles BC years
   function fmtLocal(d, withTime = true) {
@@ -792,13 +859,15 @@
     const dim = new Date(Date.UTC(2001, mo, 0)).getUTCDate() + (mo === 2 && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 1 : 0);
     if (!da || da < 1 || da > dim) { toast(`Pick a day from 1 to ${dim}`); return; }
     const [h, mi] = tv.split(':').map(Number);
-    const d = new Date(2000, mo - 1, da, h, mi); d.setFullYear(y);
+    let d;
+    if (state.placePicked) d = new Date(placeWallToMs(y, mo, da, h, mi));
+    else { d = new Date(2000, mo - 1, da, h, mi); d.setFullYear(y); }
     if (isNaN(d)) { toast('That date didn\'t work'); return; }
-    if (state.event && state.home) Object.assign(state, state.home);
+    if (state.event && state.home && !state.placePicked) Object.assign(state, state.home);
     state.event = null; marks = []; document.body.classList.remove('pink');
     state.baseTime = d.getTime(); state.timeOffsetMin = 0; $('timeSlider').value = 0;
     updateSky(); updateStatus();
-    toast(`Showing the sky for ${fmtLocal(d, false)}`);
+    toast(`Showing the sky for ${state.placePicked ? fmtPlace(d.getTime(), false) : fmtLocal(d, false)} from ${state.locLabel}`);
   }
   function renderHistory() {
     $('history').innerHTML = HIST.map((ev, i) => `<li data-i="${i}"${ev.theme ? ` class="${ev.theme}"` : ''}><span class="yr">${esc(ev.year)}</span><span><b>${esc(ev.title)}</b><br><span class="t">${esc(ev.place)}</span></span></li>`).join('');
@@ -883,7 +952,7 @@
   const fmtLon = (v) => `${Math.abs(v).toFixed(3)}° ${v >= 0 ? 'E' : 'W'}`;
   function updateStatus() {
     const d = now();
-    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.baseTime !== null ? fmtLocal(d) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const t = state.event ? (state.event.julian && !state.timeOffsetMin ? state.event.julian : fmtEvent(d, state.event).replace(/ local solar time| ship's time/, '')) : state.placePicked ? fmtPlace(d.getTime(), state.baseTime !== null) : state.baseTime !== null ? fmtLocal(d) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('status').innerHTML = `<b>${esc(t)}</b>${state.timeOffsetMin && state.baseTime === null ? ' (shifted)' : ''} · ${esc(state.locLabel)}`;
     $('timeLive').textContent = state.event ? `History: ${state.event.title}` : state.baseTime !== null ? 'Custom date (clock paused)' : 'Live';
     $('timeNow').style.display = (state.baseTime !== null || state.timeOffsetMin) ? '' : 'none';
@@ -891,7 +960,8 @@
     $('timeLabel').textContent = m === 0 ? '±0' : `${m > 0 ? '+' : '−'}${Math.floor(Math.abs(m)/60)}h ${Math.abs(m)%60}m`;
     if (!$('timePanel').classList.contains('open')) return;
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    const local = state.event ? fmtEvent(d, state.event) : d.getFullYear() < 1 ? fmtLocal(d) : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const local = state.event ? fmtEvent(d, state.event) : state.placePicked ? fmtPlace(d.getTime(), true, true) : d.getFullYear() < 1 ? fmtLocal(d) : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    if (state.placePicked && !state.event) tz = state.placeTz && placeWall(d.getTime()).y >= 1850 ? state.placeTz : 'Local solar time';
     if (state.event) tz = state.event.tz || (state.event.offsetH !== undefined ? 'Ship\'s time' : 'Local solar time (before time zones)');
     const utc = `${yearStr(d.getUTCFullYear())}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
     const lst = `${pad(Math.floor(lstHours))}h ${pad(Math.floor((lstHours % 1) * 60))}m`;
@@ -904,7 +974,7 @@
       ['Moon', moonInfo ? `${moonPhaseName(moonInfo.phaseAng)}, ${Math.round(moonInfo.frac * 100)}% lit` : '—'],
     ];
     $('timeInfo').innerHTML = rows.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
-    $('locNote').textContent = state.event ? `Viewing from ${state.event.place}` : state.locReal ? 'Using your location' : 'Default location: Denver';
+    $('locNote').textContent = state.event ? `Viewing from ${state.event.place}` : state.placePicked ? `Viewing from ${state.locLabel}` : state.locReal ? 'Using your location' : 'Default location: Denver';
   }
   setInterval(updateStatus, 1000);
 
@@ -920,8 +990,11 @@
   function getLocation(quiet) {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((p) => {
-      const loc = { lat: p.coords.latitude, lon: p.coords.longitude, locReal: true, locLabel: `${p.coords.latitude.toFixed(2)}°, ${p.coords.longitude.toFixed(2)}°` };
-      if (state.event) state.home = loc; else Object.assign(state, loc);
+      const loc = { lat: p.coords.latitude, lon: p.coords.longitude, locReal: true, locLabel: `${p.coords.latitude.toFixed(2)}°, ${p.coords.longitude.toFixed(2)}°`, placeTz: null, placePicked: false };
+      if (state.event) state.home = loc;
+      else if (state.placePicked && quiet !== false) return; // don't override a place the user picked
+      else Object.assign(state, loc);
+      if (!quiet) syncPicker();
       updateSky(); updateStatus();
     }, () => { if (!quiet) toast('Location unavailable — showing the sky from Denver', 3000); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
   }
@@ -945,6 +1018,8 @@
   $('timeSlider').addEventListener('input', (e) => { state.timeOffsetMin = +e.target.value; updateSky(); updateStatus(); });
   $('timeNow').addEventListener('click', () => { backToNow(); closeCard(); });
   $('pickGo').addEventListener('click', applyPicker);
+  $('placeIn').addEventListener('input', (e) => placeSearch(e.target.value));
+  $('placeIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = $('placeRes').querySelector('li[data-i]'); if (li) li.click(); } });
   ['pickDay', 'pickYear'].forEach(id => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') applyPicker(); }));
   renderHistory();
   $('locBtn').addEventListener('click', () => getLocation(false));
@@ -979,5 +1054,6 @@
   Object.assign(SG, { A, DEG, state, stars, planets, dsos, conLabels, conName, conById, project, segment, polyline, toCam, onScreen, radecToEqj, azAltToEnu, enuToAzAlt, dot, cross, norm, esc, toast, setTarget, clearTarget, openCard, closeCard, closePanels, openPanel, now, updateSky, flyTo, displayName, compass, wikiSummary, goToEvent, backToNow, setMode, getLocation, altOf, renderExplore, lightYearLine, colorWord,
     ctx: () => ctx, size: () => ({ W, H, F, DPR }), cam: () => cam, sunAlt: () => sunAlt, moon: () => moonInfo, addVisible: (obj, x, y, pri) => visible.push({ obj, x, y, pri }), pink, fmtLat, fmtLon, save });
   for (const f of SG.onReady) { try { f(); } catch (e) { console.error(e); } }
+  SG.pickPlace = pickPlace;
   window.__sky = { goToEvent, backToNow, state, stars, planets, dsos, conLabels, openCard, setTarget, openPanel, runSearch };
 })();

@@ -592,6 +592,7 @@
       p.set('az', az.toFixed(1)); p.set('alt', alt.toFixed(1)); p.set('fov', Math.round(state.fov));
       if (state.target && objRef(state.target)) p.set('look', objRef(state.target));
       if (state.event && state.event.id !== 'shared') p.set('place', state.event.place);
+      else if (state.placePicked) p.set('place', state.locLabel);
     } else if (kind === 'look') {
       if (opts.obj) p.set('look', objRef(opts.obj));
       else { const { az, alt } = SG.enuToAzAlt(SG.cam().f); p.set('az', az.toFixed(1)); p.set('alt', alt.toFixed(1)); p.set('fov', Math.round(state.fov)); }
@@ -622,7 +623,7 @@
   SG.renderShare = () => {
     const el = $('shareBody'); if (!el) return;
     const tg = state.target, { az, alt } = SG.enuToAzAlt(SG.cam().f), d = SG.now();
-    const placeLabel = state.event ? state.event.place : state.locReal ? 'here' : 'Denver';
+    const placeLabel = state.event ? state.event.place : state.placePicked ? state.locLabel : state.locReal ? 'here' : 'Denver';
     const liveLabel = tg ? `${SG.displayName(tg)}, from wherever they are, right when they open it` : `Looking ${SG.compass(az)}, ${Math.round(alt)}° up, from wherever they are, right when they open it`;
     const opts = [
       ['sky', 'This exact sky', `${fmtDate(d)}, ${fmtTime(d)} · ${placeLabel} · looking ${SG.compass(az)}${tg ? ` at ${SG.displayName(tg)}` : ''}`],
@@ -664,7 +665,7 @@
   me.saved = me.saved || [];
   function captureSky() {
     const d = SG.now(), { az, alt } = SG.enuToAzAlt(SG.cam().f);
-    const place = state.event ? state.event.place : state.locReal ? 'My location' : 'Denver';
+    const place = state.event ? state.event.place : state.placePicked ? state.locLabel : state.locReal ? 'My location' : 'Denver';
     const ev = state.event && (window.SKY_HISTORY || []).some(h => h.id === state.event.id) ? state.event.id : null;
     return { id: 's' + Date.now().toString(36), name: state.event && state.event.id !== 'shared' ? state.event.title : `${fmtDate(d)} · ${place}`,
       t: d.toISOString(), lat: +state.lat.toFixed(4), lon: +state.lon.toFixed(4), place, az: +az.toFixed(1), alt: +alt.toFixed(1), fov: Math.round(state.fov),
