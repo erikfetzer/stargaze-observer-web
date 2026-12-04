@@ -12,7 +12,7 @@
   const norm = SG.norm, dot = SG.dot;
   const fmtTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const fmtDay = (d) => d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  const fmtDate = (d) => d.getFullYear() > 0 ? d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : `${d.toLocaleDateString([], { month: 'long', day: 'numeric' })}, ${1 - d.getFullYear()} BC`;
+  const fmtDate = (d) => d.getFullYear() > 0 ? d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : `${d.toLocaleDateString([], { month: 'long', day: 'numeric' })}, ${1 - d.getFullYear()} BCE`;
   const relDays = (ms) => { const d = Math.round(ms / 86400000); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 0 ? `in ${d} days` : d === -1 ? 'yesterday' : `${-d} days ago`; };
 
   // ---------- persistent personal data ----------
@@ -77,7 +77,7 @@
   // Peak dates vary by about a day from year to year. ZHR = rate under ideal dark skies.
   const SHOWERS = [
     { id: 'qua', name: 'Quadrantids', peak: [1, 3], from: [12, 28], to: [1, 12], ra: 230, dec: 49, zhr: 110, parent: 'asteroid 2003 EH1', note: 'A sharp peak lasting only a few hours. Best after midnight.' },
-    { id: 'lyr', name: 'Lyrids', peak: [4, 22], from: [4, 14], to: [4, 30], ra: 271, dec: 34, zhr: 18, parent: 'Comet Thatcher', note: 'One of the oldest recorded showers: Chinese observers noted it in 687 BC.' },
+    { id: 'lyr', name: 'Lyrids', peak: [4, 22], from: [4, 14], to: [4, 30], ra: 271, dec: 34, zhr: 18, parent: 'Comet Thatcher', note: 'One of the oldest recorded showers: Chinese observers noted it in 687 BCE.' },
     { id: 'eta', name: 'Eta Aquariids', peak: [5, 6], from: [4, 19], to: [5, 28], ra: 338, dec: -1, zhr: 50, parent: 'Halley\'s Comet', note: 'Bits of Halley\'s Comet. Best in the hour before dawn, especially from the south.' },
     { id: 'sda', name: 'Southern Delta Aquariids', peak: [7, 30], from: [7, 12], to: [8, 23], ra: 340, dec: -16, zhr: 25, parent: 'Comet 96P/Machholz', note: 'Faint but steady, overlapping the start of the Perseids.' },
     { id: 'per', name: 'Perseids', peak: [8, 12], from: [7, 17], to: [8, 24], ra: 48, dec: 58, zhr: 100, parent: 'Comet Swift–Tuttle', note: 'The summer favorite: warm nights and lots of bright meteors with long trails.' },

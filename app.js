@@ -583,7 +583,7 @@
       return `About ${t} light-years away. The light reaching you tonight set off ${t} years ago.`;
     }
     const year = new Date().getFullYear() - Math.round(ly);
-    const when = year > 0 ? `around ${year}` : `around ${Math.abs(year).toLocaleString()} BC`;
+    const when = year > 0 ? `around ${year}` : `around ${Math.abs(year).toLocaleString()} BCE`;
     return `About ${ly < 20 ? ly : Math.round(ly).toLocaleString()} light-years away. The light you're seeing left it ${when}.`;
   }
   function wikiTitles(o) {
@@ -739,7 +739,7 @@
   // ---------- dates & history ----------
   const HIST = window.SKY_HISTORY || [];
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const yearStr = (y) => y > 0 ? String(y) : `${1 - y} BC`;
+  const yearStr = (y) => y > 0 ? String(y) : `${1 - y} BCE`;
   function utcMs(a) { const d = new Date(Date.UTC(2000, a[1] - 1, a[2], a[3], a[4])); d.setUTCFullYear(a[0]); return d.getTime(); }
   // local mean solar time at the observer's longitude (used for historical moments, before time zones)
   function solarParts(d) { const t = new Date(d.getTime() + state.lon / 15 * 3600000); return { y: t.getUTCFullYear(), mo: t.getUTCMonth(), da: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes() }; }
@@ -873,7 +873,7 @@
     $('pickTime').value = `${pad(w.h)}:${pad(w.mi)}`;
     $('placeNow').textContent = state.event ? state.event.place : state.locLabel;
   }
-  // local date/time text that also handles BC years
+  // local date/time text that also handles BCE years
   function fmtLocal(d, withTime = true) {
     const y = d.getFullYear();
     if (y > 0) return withTime ? d.toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
@@ -882,8 +882,8 @@
   }
   function applyPicker() {
     const tv = $('pickTime').value || '21:00', mo = +$('pickMonth').value, da = +$('pickDay').value, yr = Math.floor(+$('pickYear').value), bc = $('pickEra').value === 'BC';
-    if (!yr || yr < 1 || (bc ? yr > 4000 : yr > 9999)) { toast(bc ? 'Pick a year from 1 to 4000 BC' : 'Pick a year from 1 to 9999'); return; }
-    const y = bc ? 1 - yr : yr; // astronomical numbering: 1 BC = year 0
+    if (!yr || yr < 1 || (bc ? yr > 4000 : yr > 9999)) { toast(bc ? 'Pick a year from 1 to 4000 BCE' : 'Pick a year from 1 to 9999'); return; }
+    const y = bc ? 1 - yr : yr; // astronomical numbering: 1 BCE = year 0
     const dim = new Date(Date.UTC(2001, mo, 0)).getUTCDate() + (mo === 2 && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 1 : 0);
     if (!da || da < 1 || da > dim) { toast(`Pick a day from 1 to ${dim}`); return; }
     const [h, mi] = tv.split(':').map(Number);

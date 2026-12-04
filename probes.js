@@ -55,7 +55,7 @@
     atlas3i: { cat: 'interstellar', name: '3I/ATLAS', short: '3I/ATLAS', found: 'Discovered July 1, 2025', wiki: '3I/ATLAS', keys: ['3I', 'ATLAS', '3I/ATLAS', 'interstellar comet'],
       text: 'The third known interstellar object, a comet spotted by the ATLAS survey telescope in Chile. It swung past the Sun in late October 2025 and is now heading back out of the solar system forever.',
       fact: 'It\'s the fastest interstellar visitor yet, and it may be older than our solar system itself.' },
-    halley: { cat: 'comet', name: 'Halley\'s Comet', short: 'Halley', found: 'Recorded since at least 240 BC', wiki: 'Halley\'s Comet', keys: ['Halley', 'Halley\'s Comet', '1P'],
+    halley: { cat: 'comet', name: 'Halley\'s Comet', short: 'Halley', found: 'Recorded since at least 240 BCE', wiki: 'Halley\'s Comet', keys: ['Halley', 'Halley\'s Comet', '1P'],
       text: 'The most famous comet, returning about every 76 years. It was farthest from the Sun in late 2023 and is now falling back toward us. Next time it lights up our sky: 2061.',
       fact: 'Mark Twain was born when Halley\'s Comet appeared in 1835, said he\'d "go out with it," and died the day after its return in 1910.' },
     apophis: { cat: 'neo', name: '99942 Apophis', short: 'Apophis', found: 'Discovered June 19, 2004', wiki: '99942 Apophis', keys: ['Apophis', '99942'],

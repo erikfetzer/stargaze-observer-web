@@ -31,7 +31,7 @@ window.SKY_INSIGHTS = {
     "Hadar": { ly: 390, text: "Beta Centauri. With Alpha Centauri, it points to the Southern Cross." },
     "Acrux": { ly: 320, text: "The brightest star of the Southern Cross." },
     "Alnilam": { ly: 1300, text: "The middle star of Orion's Belt, a blue supergiant." },
-    "Thuban": { ly: 300, text: "The pole star when the Egyptian pyramids were built, around 2700 BC." }
+    "Thuban": { ly: 300, text: "The pole star when the Egyptian pyramids were built, around 2700 BCE." }
   },
   cons: {
     "Ori": "Orion the Hunter. Look for the three-star belt. Below it hangs the sword, which contains the Orion Nebula, a stellar nursery visible to the naked eye as a fuzzy patch.",

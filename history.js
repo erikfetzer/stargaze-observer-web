@@ -1,5 +1,5 @@
 // "Moments in history": real skies at real places and times.
-// utc: ISO time (proleptic Gregorian; BC years use astronomical numbering, so 2 BC = year -1).
+// utc: ISO time (proleptic Gregorian; BCE years use astronomical numbering, so 2 BCE = year -1).
 // target: { planet | star | dso | con | mark } to point at; view: { az, alt } fallback.
 // mark: a temporary marker (e.g. a supernova that has since faded) at J2000 RA/Dec in degrees.
 window.SKY_HISTORY = [
@@ -10,14 +10,14 @@ window.SKY_HISTORY = [
     text: 'The sky over Denver on the night of September 6, 2010. Jupiter was rising in the east, just two weeks from its closest approach to Earth since 1963. Faint Uranus sat only about a degree beside it, close enough to share a binocular view. The Moon was almost new, so the sky was dark, with the Summer Triangle and the Milky Way overhead. Earlier that evening, brilliant Venus had glowed low in the west. Happy birthday, Zara. 💗'
   },
   {
-    id: 'pyramids', julian: 'c. 2560 BC', year: '≈2560 BC', title: 'The pole star of the pyramid builders',
-    date: 'Summer solstice, around 2560 BC', place: 'Giza, Egypt', lat: 29.98, lon: 31.13,
+    id: 'pyramids', julian: 'c. 2560 BCE', year: '≈2560 BCE', title: 'The pole star of the pyramid builders',
+    date: 'Summer solstice, around 2560 BCE', place: 'Giza, Egypt', lat: 29.98, lon: 31.13,
     utc: [-2559, 6, 21, 22, 0], target: { star: 'Thuban' }, fov: 80,
     text: 'When the Great Pyramid was built, the North Star wasn\'t Polaris. It was Thuban, in Draco. Earth\'s axis slowly wobbles like a spinning top (precession), tracing a circle among the stars every 26,000 years. The Egyptians aligned their pyramids to true north with astonishing precision, probably by watching the stars that wheeled around the pole.'
   },
   {
-    id: 'bethlehem', julian: 'June 17, 2 BC', year: '2 BC', title: 'A "Star of Bethlehem" candidate',
-    date: 'June 17, 2 BC, evening (Julian calendar)', place: 'Jerusalem', lat: 31.77, lon: 35.21,
+    id: 'bethlehem', julian: 'June 17, 2 BCE', year: '2 BCE', title: 'A "Star of Bethlehem" candidate',
+    date: 'June 17, 2 BCE, evening (Julian calendar)', place: 'Jerusalem', lat: 31.77, lon: 35.21,
     utc: [-1, 6, 15, 18, 0], target: { planet: 'Venus' }, fov: 30,
     text: 'Venus and Jupiter passed so close together that they would have looked like a single brilliant star in the western twilight. It\'s one of several astronomical explanations people have proposed for the Star of Bethlehem. Historians and astronomers still debate it, and many readers see the story as not astronomical at all.'
   },
