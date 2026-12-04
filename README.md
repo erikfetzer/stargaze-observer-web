@@ -41,5 +41,7 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 
 - Spacecraft, comets, asteroids & interstellar visitors (`probes.js` + `api/probes.js`): Voyager 1/2, New Horizons, Pioneer 10/11, JWST, Parker Solar Probe, Europa Clipper, JUICE, Lucy, Psyche, ʻOumuamua, Borisov, 3I/ATLAS, Halley, Apophis, Bennu, 2024 YR4, Ceres and Vesta — positions from NASA JPL Horizons, cached daily at the edge
 
+- Sci-fi in the real sky (`scifi.js`): 18 stories set at real stars and planets (2001, Interstellar, Dune, Star Trek, Hitchhiker's Guide, Avatar, Three-Body Problem, Contact, Superman, Alien, Project Hail Mary, Halo, Babylon 5, Foundation, Lost in Space, The Martian, The Expanse, Ad Astra) with the real science behind each, whether it ever rises where you are, and `?scifi=dune` share links
+
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.

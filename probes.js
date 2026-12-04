@@ -206,5 +206,75 @@
     section('Deep-space probes', 'Real positions from NASA JPL. Way too faint to see, but this is exactly where to point.', p => p.cat === 'craft'),
     section('Comets, asteroids & interstellar visitors', 'Visitors from other stars, rocks that pass close to Earth, and old friends of the solar system. Positions from NASA JPL.', p => p.cat !== 'craft', { interstellar: 'Interstellar', neo: 'Near-Earth', comet: 'Comet', asteroid: 'Asteroid belt' }));
 
+  SG.probes = probes;
+
+  // =====================================================================
+  // SCI-FI IN THE REAL SKY (data in scifi.js)
+  // =====================================================================
+  const SCIFI = window.SKY_SCIFI || [];
+  const scifiPoints = {};
+  function sfTarget(t) {
+    if (t.probe) return probes.find(p => p.id === t.probe && p.distAu) || null;
+    if (t.planet) return SG.planets.find(p => p.name === t.planet);
+    if (t.star) return SG.stars.find(x => x.name === t.star);
+    if (t.dso) return SG.dsos.find(d => d.id === t.dso || d.name === t.dso);
+    if (t.radec) {
+      const [ra, dec] = t.radec;
+      const st = SG.stars.find(x => Math.abs(x.ra - ra) < 0.02 && Math.abs(x.dec - dec) < 0.02);
+      if (st) return st;
+      const key = t.label;
+      if (!scifiPoints[key]) { scifiPoints[key] = { kind: 'point', name: t.label, eqj: SG.radecToEqj(ra, dec), enu: [0, 0, 0] }; SG.updateSky(); }
+      return scifiPoints[key];
+    }
+    return null;
+  }
+  SG.onSky.push((toEnu) => { for (const k in scifiPoints) toEnu(scifiPoints[k].eqj, scifiPoints[k].enu); });
+  // never-rises / always-up note for a star at this latitude
+  function visNote(o) {
+    if (!o || o.kind === 'planet' || o.kind === 'probe' || o.dec === undefined && !o.eqj) return '';
+    const dec = o.dec !== undefined ? o.dec : Math.asin(o.eqj[2]) * 180 / Math.PI;
+    const maxAlt = 90 - Math.abs(state.lat - dec);
+    if (maxAlt < 0) return `From where you are (${Math.abs(state.lat).toFixed(0)}° ${state.lat >= 0 ? 'N' : 'S'}) it never rises. You'd need to travel ${state.lat >= 0 ? 'south' : 'north'} to see it.`;
+    if (90 - Math.abs(state.lat + dec) < 0 && Math.sign(dec) === Math.sign(state.lat)) return 'From where you are it never sets.';
+    return `From here it climbs as high as ${Math.round(maxAlt)}° above the horizon.`;
+  }
+  SCIFI.forEach(sf => { sf.kind = 'scifi'; sf.name = sf.title;
+    // its position in the sky is its first target's (so search shows whether it's up)
+    Object.defineProperty(sf, 'enu', { get() { const o = sfTarget(sf.targets[0]); return o ? o.enu : [0, 0, -1]; } });
+    SG.addSearch(sf, [sf.title, sf.world, ...(sf.world.match(/^[A-Z][\w'-]+/) || [])], 'Sci-fi', 1); });
+  SG.cards.scifi = (sf) => {
+    const tgs = sf.targets.map(t => ({ t, o: sfTarget(t) }));
+    const first = tgs.find(x => x.o) || {};
+    const note = first.o ? visNote(first.o) : '';
+    const now = first.o ? SG.altOf(first.o) : null;
+    return {
+      html: `<div class="sub" style="margin-bottom:4px">Sci-fi in the real sky · ${esc(sf.medium)}, ${sf.year}</div><h2>${esc(sf.title)}</h2>
+        <div class="facts"><span>${esc(sf.world)}</span>${now !== null ? `<span>${now > 0 ? Math.round(now) + '° up now' : 'below the horizon now'}</span>` : ''}</div>
+        <p>${esc(sf.text)}</p>
+        <p class="light">✦ Real science: ${esc(sf.real)}</p>
+        ${note ? `<p class="muted">${esc(note)}</p>` : ''}
+        <div class="cardActions">${tgs.filter(x => x.o).map((x, i) => `<button class="pill" data-t="${i}">◎ ${esc(x.t.label)}</button>`).join('')}<button class="pill" data-share>↗ Share</button></div>`,
+      bind: (el) => {
+        const found = tgs.filter(x => x.o);
+        el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { SG.setTarget(found[+b.dataset.t].o); SG.closeCard(); });
+        el.querySelector('[data-share]').onclick = () => {
+          const url = `${location.origin}${location.pathname}?scifi=${encodeURIComponent(sf.id)}`;
+          if (navigator.share) navigator.share({ title: 'Stargaze ✦', text: `${sf.title}: ${sf.world}`, url }).catch(() => {});
+          else navigator.clipboard.writeText(url).then(() => SG.toast('Link copied ✦'), () => prompt('Copy this link:', url));
+        };
+      }
+    };
+  };
+  const ix2 = SG.explore.findIndex(s => s.title === 'Mysteries of the Universe');
+  SG.explore.splice(ix2 >= 0 ? ix2 + 1 : SG.explore.length, 0, { title: 'Sci-fi in the real sky', render: (el) => {
+    el.innerHTML = `<p class="muted" style="margin:0 0 6px">Famous stories set at real stars and planets. Point at where they happen!</p><ul class="xlist">${SCIFI.map((sf, i) => {
+      const o = sfTarget(sf.targets[0]), alt = o ? SG.altOf(o) : null;
+      return `<li data-i="${i}"><div class="l"><b>${esc(sf.title)}</b> <span class="muted">(${sf.year})</span><br><span class="muted">${esc(sf.world)}</span></div><span class="r">${alt === null ? '' : alt > 0 ? Math.round(alt) + '° up' : 'below horizon'}</span></li>`;
+    }).join('')}</ul>`;
+    el.querySelectorAll('li').forEach(li => li.onclick = () => { SG.closePanels(); SG.openCard(SCIFI[+li.dataset.i]); });
+  } });
+  // ?scifi=dune links
+  { const q = new URLSearchParams(location.search).get('scifi'); const sf = q && SCIFI.find(x => x.id === q); if (sf) setTimeout(() => SG.openCard(sf), 300); }
+
   load();
 })();
