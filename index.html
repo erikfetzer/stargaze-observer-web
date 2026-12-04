@@ -208,7 +208,7 @@
   .tourlink { display: inline-block; margin-top: 14px; color: var(--accent); font-size: 14px; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
   /* Toast */
-  #toast { position: fixed; left: 50%; top: calc(56px + var(--safe-t)); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
+  #toast { position: fixed; left: 50%; top: calc(56px + var(--safe-t)); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; width: max-content; max-width: calc(100% - 24px); text-align: center; border-radius: 16px; }
   #toast.show { opacity: 1; }
 
   /* Start screen */

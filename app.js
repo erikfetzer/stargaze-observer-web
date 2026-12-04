@@ -229,7 +229,7 @@
   function flyTo(v) {
     const { az, alt } = enuToAzAlt(v);
     // aim a little below the object so it sits in the upper part of the screen, clear of the info card
-    anim = { t0: performance.now(), y0: state.yaw, p0: state.pitch, yaw: az, pitch: Math.max(-30, Math.min(85, alt - state.fov * 0.2)) };
+    anim = { t0: performance.now(), y0: state.yaw, p0: state.pitch, yaw: az, pitch: Math.max(-89, Math.min(89, alt - state.fov * 0.2)) };
   }
 
   // ---------- rendering ----------
@@ -711,7 +711,7 @@
     const t = $('target'); t.textContent = `◎ ${displayName(o)}  ✕`; t.classList.add('on');
     if (state.mode === 'drag') flyTo(o.enu);
     if (quiet) return;
-    if (altOf(o) < 0) toast(`${displayName(o)} is below the horizon right now`, 3000);
+    if (altOf(o) < 0) toast(state.mode === 'sensors' ? `${displayName(o)} is below the horizon: follow the arrow down` : `${displayName(o)} is below the horizon (seen through the ground)`, 3500);
     else if (state.mode === 'sensors') toast(`Follow the arrow to ${displayName(o)}`);
   }
   $('target').addEventListener('click', clearTarget);
