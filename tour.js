@@ -21,6 +21,7 @@
       ['🌌', 'Deep sky up tonight', 'The best galaxies, star clusters and nebulae well placed right now, marked as naked-eye, binocular or telescope targets.', 'explore:Deep sky up tonight'],
       ['☄', 'Meteor showers', 'Every major shower with a countdown. When one is active, its radiant appears in the sky and shooting stars streak out of it.', 'explore:Meteor showers'],
       ['🛰', 'Space stations', 'Watch the ISS, China\'s Tiangong and Hubble fly over live, with upcoming bright passes and a button to jump to the next one.', 'explore:Space stations'],
+      ['🛸', 'Spacecraft, comets & asteroids', 'Find Voyager 1 (the farthest thing people have ever made), New Horizons, the Webb telescope and the Parker Solar Probe, plus interstellar visitors like ʻOumuamua, Halley\'s Comet and Apophis. Real positions from NASA JPL.', 'explore:Deep-space probes'],
       ['◐', 'Eclipses', 'The next solar and lunar eclipses you can see from where you are. During a lunar eclipse the Moon turns coppery red.', 'explore:Next eclipses from here'],
     ]],
     ['Just for you', [

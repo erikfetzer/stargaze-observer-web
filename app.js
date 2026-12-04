@@ -23,6 +23,7 @@
     ['milkyway', 'Milky Way', true],
     ['meteors', 'Meteor showers', true],
     ['sats', 'Space stations', true],
+    ['probes', 'Spacecraft, comets & asteroids', true],
   ];
   const state = {
     lat: 39.7392, lon: -104.9903, locLabel: 'Denver (default)', locReal: false,

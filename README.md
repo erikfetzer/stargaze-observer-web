@@ -39,5 +39,7 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 
 - Where: place search in the Time panel (Open-Meteo geocoding, no API key); the date and time entered are read as local time there (its time zone, or local solar time before 1850 and for BC dates)
 
+- Spacecraft, comets, asteroids & interstellar visitors (`probes.js` + `api/probes.js`): Voyager 1/2, New Horizons, Pioneer 10/11, JWST, Parker Solar Probe, Europa Clipper, JUICE, Lucy, Psyche, ʻOumuamua, Borisov, 3I/ATLAS, Halley, Apophis, Bennu, 2024 YR4, Ceres and Vesta — positions from NASA JPL Horizons, cached daily at the edge
+
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.
