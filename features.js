@@ -491,6 +491,7 @@
     };
   };
   MYST.forEach(m => { m.kind = 'mystery'; m.name = m.q; m.enu = [0, 0, 1]; });
+  SG.cardTargets.push((o) => o.kind === 'mystery' ? findObj(o.target) : null);
 
   // =====================================================================
   // 8. FOR YOU: birthday light-year star + real sun sign

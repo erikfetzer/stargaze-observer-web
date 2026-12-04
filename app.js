@@ -10,7 +10,7 @@
   const X = window.SKY_EXTRA;
   const INS = window.SKY_INSIGHTS;
   const DEG = Math.PI / 180;
-  const SG = window.SG = { onSky: [], drawBack: [], drawFront: [], onFrame: [], cards: {}, cardExtras: [], explore: [], onReady: [] };
+  const SG = window.SG = { onSky: [], drawBack: [], drawFront: [], onFrame: [], cards: {}, cardExtras: [], explore: [], onReady: [], cardTargets: [] };
 
   // ---------- state ----------
   const LAYERS = [
@@ -613,6 +613,13 @@
   let cardToken = 0;
   function openCard(o) {
     if (o.kind === 'mark' && state.event) { openEventCard(state.event); return; }
+    // Opening a card selects that thing: a story (sci-fi, mystery) points at its place in the sky;
+    // anything else clears a target left over from before.
+    if (o.kind !== 'mark') {
+      let auto = null; for (const f of SG.cardTargets) { auto = auto || f(o); }
+      if (auto) { if (state.target !== auto) setTarget(auto, true); }
+      else if (state.target && state.target !== o) clearTarget();
+    }
     if (SG.cards[o.kind]) { state.selected = o; cardToken++; const r = SG.cards[o.kind](o); $('cardBody').innerHTML = r.html; $('card').classList.add('open'); $('card').scrollTop = 0; if (r.bind) r.bind($('cardBody')); return; }
     state.selected = o;
     const { az, alt } = o.kind === 'planet' ? { az: o.az, alt: o.alt } : enuToAzAlt(o.enu);

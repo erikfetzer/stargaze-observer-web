@@ -265,6 +265,7 @@
       }
     };
   };
+  SG.cardTargets.push((o) => o.kind === 'scifi' ? (o.targets.map(sfTarget).find(Boolean) || null) : null);
   const ix2 = SG.explore.findIndex(s => s.title === 'Mysteries of the Universe');
   SG.explore.splice(ix2 >= 0 ? ix2 + 1 : SG.explore.length, 0, { title: 'Sci-fi in the real sky', render: (el) => {
     el.innerHTML = `<p class="muted" style="margin:0 0 6px">Famous stories set at real stars and planets. Point at where they happen!</p><ul class="xlist">${SCIFI.map((sf, i) => {
