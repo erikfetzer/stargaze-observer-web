@@ -45,6 +45,7 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 
 - Deep zoom (`zoom.js`): zoom to about 3 arcminutes. 36,000 fainter stars to magnitude 8 load as you zoom (`data/stars8.json`, d3-celestial); planets are drawn at true size with Jupiter's bands and its four Galilean moons in their real positions, Saturn's rings at the right tilt, and the phases of Venus, Mercury and the Moon; the ISS, Tiangong and Hubble appear as real-size silhouettes
 - Telescope view: real photographs of any spot via [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/) (CDS, LGPL, vendored at `vendor/aladin.js` and only loaded when opened), with DSS, Pan-STARRS, SDSS, 2MASS infrared and Mellinger surveys
+- Satellites (`satellites.js`): two optional layers, the ~150 brightest satellites or every Starlink satellite (~9,000), from CelesTrak groups via `/api/tle?group=`. Positions are refreshed round-robin within ~6 ms per frame so the frame rate holds; sunlit ones glow at dusk and dawn, ones in Earth's shadow are dim, and any can be tapped for a card
 
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.

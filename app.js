@@ -24,6 +24,8 @@
     ['meteors', 'Meteor showers', true],
     ['sats', 'Space stations', true],
     ['probes', 'Spacecraft, comets & asteroids', true],
+    ['satsall', 'Satellites (brightest)', false],
+    ['starlink', 'Starlink only', false],
   ];
   const state = {
     lat: 39.7392, lon: -104.9903, locLabel: 'Denver (default)', locReal: false,
@@ -959,7 +961,7 @@
   }
   function renderToggles() {
     $('toggles').innerHTML = LAYERS.map(([k, label]) => `<button data-k="${k}" class="${state.layers[k] ? 'on' : ''}">${state.layers[k] ? '✓ ' : ''}${label}</button>`).join('');
-    $('toggles').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.layers[b.dataset.k] = !state.layers[b.dataset.k]; save(); renderToggles(); }));
+    $('toggles').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; state.layers[k] = !state.layers[k]; if (state.layers[k] && k === 'starlink') state.layers.satsall = false; if (state.layers[k] && k === 'satsall') state.layers.starlink = false; save(); renderToggles(); if (window.SG && window.SG.onLayer) window.SG.onLayer(k, state.layers[k]); }));
   }
   renderToggles();
 
