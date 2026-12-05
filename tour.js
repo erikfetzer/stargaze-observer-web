@@ -9,6 +9,7 @@
       ['⌕', 'Find', 'Search for a planet, star, constellation, galaxy, meteor shower or the Space Station. An arrow on the screen edge points the way, with a pulsing ring once you\'re on it.', 'panel:findPanel'],
       ['🔭', 'Zoom way in', 'Pinch to zoom far past what your eyes can see: thousands more stars appear, Jupiter shows its bands and four big moons, Saturn its rings, Venus its phase. On any galaxy, nebula or star, tap Telescope view to explore real telescope photographs of the sky.', null],
       ['▶', 'Follow the journey', 'Open Voyager, New Horizons, a comet, the ISS or a sci-fi story and tap Follow the journey. Watch Voyager 2 swing past Jupiter, Saturn, Uranus and Neptune, ride along for one orbit of the ISS, or follow Ryland Grace to Tau Ceti.', null],
+      ['📡', 'Live from space', 'Explore shows which spacecraft NASA\'s giant dishes are talking to right now, tonight\'s northern-lights chances, upcoming rocket launches and asteroids passing Earth. Tap Mars for the rover\'s latest photo, turn on Planes overhead to answer "star or plane?", and log what you spot to earn badges.', null],
       ['✦', 'Layers', 'Constellation lines and artwork, names, deep-sky objects, the Milky Way, meteor radiants, space stations, plus alt/az and equatorial grids for the astronomers. The camera view lives here too.', 'panel:layersPanel'],
       ['●', 'Night vision', 'Turns everything red so your eyes stay adjusted to the dark.', 'click:bNight'],
     ]],

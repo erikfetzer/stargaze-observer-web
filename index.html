@@ -161,6 +161,25 @@
   .ver { text-align: center; font-size: 11px; color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
   #updateBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); z-index: 65; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.6); border-radius: 14px; padding: 8px 10px 8px 14px; font-size: 13px; width: max-content; max-width: calc(100% - 20px); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 30px rgba(0,0,0,0.4); }
   #updateBar span { flex: 1; }
+  /* Live feeds, worlds, logbook */
+  .live { background: rgba(93, 255, 160, 0.07); border-left: 3px solid #5dffa0; padding: 8px 10px; border-radius: 8px; }
+  .aur { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.06); }
+  .aur2 { background: rgba(93, 255, 160, 0.12); } .aur3 { background: rgba(93, 255, 160, 0.22); }
+  .kpbars { display: flex; align-items: flex-end; gap: 2px; height: 46px; margin: 10px 0 4px; }
+  .kpbars i { flex: 1; border-radius: 2px 2px 0 0; min-width: 2px; }
+  .xbody h4 { margin: 12px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .plist { list-style: none; padding: 0; margin: 8px 0; } .plist li { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .msgbar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin: 8px 0; }
+  .msgbar i { display: block; height: 100%; min-width: 2px; background: linear-gradient(90deg, #ffcf6e, #ff9fd0); }
+  .mp { margin: 10px 0; } .mp img { width: 100%; border-radius: 10px; display: block; } .mp figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 6px 0; }
+  .badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.04); opacity: 0.55; font-size: 12px; }
+  .badge.got { opacity: 1; background: rgba(255, 207, 110, 0.14); }
+  .badge .be { font-size: 24px; } .badge .muted { font-size: 10px; }
+  .lmgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .lm { background: none; border: 2px solid transparent; border-radius: 12px; padding: 2px; color: var(--text); cursor: pointer; font-size: 11px; }
+  .lm.on { border-color: var(--accent); } .lm canvas { width: 100%; border-radius: 9px; display: block; } .lm span { display: block; margin-top: 3px; }
+  .pill.on { border-color: var(--accent); color: var(--accent); }
   /* Follow the journey */
   #jbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-b)); z-index: 60; width: min(520px, calc(100vw - 20px)); background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.5); border-radius: 16px; padding: 10px 12px; display: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
   #jbar.open { display: block; }
@@ -319,7 +338,7 @@
       <li><b>Positions are approximate.</b> The math is accurate, but phone compasses are often off by 5–15°, especially near cars, metal or magnetic cases. If things look shifted, drag sideways in Point mode to line up a star you know.</li>
       <li><b>Never look at the Sun</b>, with your eyes or through binoculars or a telescope.</li>
       <li>Stargazing happens in the dark: watch your footing, stay off roads, and let someone know where you're going.</li>
-      <li>Your location and sensor data stay on your phone. The app only goes online for Wikipedia summaries, place search, the cloud forecast, satellite orbits, spacecraft positions, plus anonymous, cookie-free visit counts (Vercel Analytics).</li>
+      <li>Your location and sensor data stay on your phone. The app only goes online for Wikipedia summaries, place search, the cloud forecast, satellite orbits, spacecraft positions, and the live feeds below (for planes overhead, your location is rounded to about 10 km first), plus anonymous, cookie-free visit counts (Vercel Analytics).</li>
       <li>Wikipedia summaries are written by volunteers and loaded live. They're usually great, but can be wrong.</li>
     </ul>
     <h3>Explore more</h3>
@@ -340,6 +359,11 @@
       <li>Planet and Moon positions: <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> by Don Cross (MIT)</li>
       <li>Place search and cloud forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (place data from GeoNames, CC BY)</li>
       <li>Satellite orbits (space stations, brightest satellites, Starlink): <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, computed on your phone with satellite.js</li>
+      <li>Deep Space Network live: <a href="https://eyes.nasa.gov/dsn/dsn.html" target="_blank" rel="noopener">NASA DSN Now</a>; asteroid flybys: <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noopener">NASA JPL CNEOS</a>; Mars photos: <a href="https://mars.nasa.gov/mars2020/multimedia/raw-images/" target="_blank" rel="noopener">NASA/JPL-Caltech</a></li>
+      <li>Aurora forecast: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA Space Weather Prediction Center</a></li>
+      <li>Rocket launches: <a href="https://thespacedevs.com/llapi" target="_blank" rel="noopener">The Space Devs Launch Library 2</a></li>
+      <li>Planes: community ADS-B feeds <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL) and <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a></li>
+      <li>Planets around other stars: <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener">NASA Exoplanet Archive</a></li>
       <li>Telescope view: <a href="https://aladin.cds.unistra.fr/AladinLite/" target="_blank" rel="noopener">Aladin Lite</a> by CDS, Strasbourg (LGPL), with DSS (STScI), Pan-STARRS, SDSS, 2MASS and Mellinger sky surveys</li>
       <li>Faint stars to magnitude 8 and object sizes: d3-celestial</li>
       <li>Spacecraft, comet and asteroid positions: <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">NASA JPL Horizons</a></li>
@@ -389,6 +413,12 @@
   <script src="zoom.js"></script>
   <script src="satellites.js"></script>
   <script src="journey.js"></script>
+  <script src="live.js"></script>
+  <script src="planes.js"></script>
+  <script src="worlds.js"></script>
+  <script src="moon.js"></script>
+  <script src="logbook.js"></script>
+  <script src="darksky.js"></script>
   <script src="tour.js"></script>
 </body>
 </html>

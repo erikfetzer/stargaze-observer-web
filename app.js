@@ -26,6 +26,9 @@
     ['probes', 'Spacecraft, comets & asteroids', true],
     ['satsall', 'Satellites (brightest)', false],
     ['starlink', 'Starlink only', false],
+    ['planes', 'Planes overhead', false],
+    ['exo', 'Stars with planets', false],
+    ['msgs', 'Messages to the stars', false],
   ];
   const state = {
     lat: 39.7392, lon: -104.9903, locLabel: 'Denver (default)', locReal: false,
@@ -629,7 +632,12 @@
     if (SG.cards[o.kind]) {
       state.selected = o; cardToken++; const r = SG.cards[o.kind](o); $('cardBody').innerHTML = r.html; $('card').classList.add('open'); $('card').scrollTop = 0; if (r.bind) r.bind($('cardBody'));
       const ex = SG.cardExtras.map(f => f(o)).filter(Boolean);
-      if (ex.length) { const ca = $('cardBody').querySelector('.cardActions'); if (ca) ca.insertAdjacentHTML('afterbegin', ex.map(e => e.html).join('')); else $('cardBody').insertAdjacentHTML('beforeend', `<div class="cardActions">${ex.map(e => e.html).join('')}</div>`); ex.forEach(e => e.bind && e.bind($('cardBody'))); }
+      if (ex.length) {
+        const ca = $('cardBody').querySelector('.cardActions'), blocks = ex.filter(e => e.block).map(e => e.html).join(''), pills = ex.filter(e => !e.block).map(e => e.html).join('');
+        if (ca) { ca.insertAdjacentHTML('beforebegin', blocks); ca.insertAdjacentHTML('afterbegin', pills); }
+        else $('cardBody').insertAdjacentHTML('beforeend', blocks + (pills ? `<div class="cardActions">${pills}</div>` : ''));
+        ex.forEach(e => e.bind && e.bind($('cardBody')));
+      }
       return;
     }
     state.selected = o;
@@ -664,7 +672,8 @@
     const titles = wikiTitles(o);
     h += `<div class="wiki" id="wiki"><span class="muted">Loading from Wikipedia…</span></div>`;
     const extras = SG.cardExtras.map(f => f(o)).filter(Boolean);
-    h += `<div class="cardActions"><button class="pill" id="pointBtn">◎ Point me there</button>${extras.map(x => x.html).join('')}</div>`;
+    h += extras.filter(x => x.block).map(x => x.html).join('');
+    h += `<div class="cardActions"><button class="pill" id="pointBtn">◎ Point me there</button>${extras.filter(x => !x.block).map(x => x.html).join('')}</div>`;
     $('cardBody').innerHTML = h;
     $('card').classList.add('open'); $('card').scrollTop = 0;
     const link = $('cardBody').querySelector('[data-con]');

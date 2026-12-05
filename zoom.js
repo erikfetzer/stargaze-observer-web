@@ -138,11 +138,6 @@
       const il = illum[p.name]; if (!il) return false;
       const col = { Moon: '#ece9dd', Venus: '#fbf3dc', Mercury: '#cfc6b8', Mars: '#e0855a' }[p.name];
       drawPhase(ctx, x, y, r, il.phase_angle, sunAngle(p), col, p.name === 'Moon' ? 'rgba(40,40,46,0.9)' : 'rgba(20,20,26,0.9)');
-      if (p.name === 'Moon' && r > 40) { // a few big maria so it reads as the Moon (rough positions)
-        ctx.save(); ctx.globalAlpha *= 0.18; ctx.fillStyle = '#55524a';
-        [[-0.25, -0.3, 0.22], [0.15, -0.35, 0.16], [0.3, 0.05, 0.2], [-0.35, 0.15, 0.25], [0.05, 0.35, 0.14]].forEach(([dx, dy, rr]) => { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, rr * r, 0, 7); ctx.fill(); });
-        ctx.restore();
-      }
       return true;
     }
     if (p.name === 'Uranus' || p.name === 'Neptune') {
