@@ -65,7 +65,7 @@
     M20: ['Perseverance rover (Mars)'], MSL: ['Curiosity rover (Mars)'], MRO: ['Mars Reconnaissance Orbiter'], MVN: ['MAVEN (Mars)'], ODY: ['Mars Odyssey'], TGO: ['ExoMars Trace Gas Orbiter'], MEX: ['Mars Express'], EMM: ['Hope (Mars)'],
     JNO: ['Juno (Jupiter)'], LRO: ['Lunar Reconnaissance Orbiter'], KPLO: ['Danuri (Moon)'], CAPS: ['CAPSTONE (Moon)'], ART1: ['Artemis'], ORX: ['OSIRIS-APEX'], ORXP: ['OSIRIS-APEX'],
     STA: ['STEREO-A (Sun)'], SOHO: ['SOHO (Sun)'], ACE: ['ACE (solar wind)'], WIND: ['Wind (solar wind)'], DSCO: ['DSCOVR'], BEPI: ['BepiColombo (Mercury)'], SOLO: ['Solar Orbiter'],
-    GAIA: ['Gaia'], EUCL: ['Euclid telescope'], HYB2: ['Hayabusa2'], CHDR: ['Chandrayaan'], TESS: ['TESS planet hunter'], PCHB: ['Peregrine'], IM2: ['Intuitive Machines'], DART: ['Hera'], HERA: ['Hera'],
+    M01O: ['Mars Odyssey'], MMS1: ['MMS (Earth\'s magnetic field)'], MMS2: ['MMS (Earth\'s magnetic field)'], MMS3: ['MMS (Earth\'s magnetic field)'], MMS4: ['MMS (Earth\'s magnetic field)'], GAIA: ['Gaia'], EUCL: ['Euclid telescope'], HYB2: ['Hayabusa2'], CHDR: ['Chandrayaan'], TESS: ['TESS planet hunter'], PCHB: ['Peregrine'], IM2: ['Intuitive Machines'], DART: ['Hera'], HERA: ['Hera'],
   };
   const STATION = { gdscc: 'Goldstone, California', mdscc: 'Madrid, Spain', cdscc: 'Canberra, Australia', Goldstone: 'Goldstone, California', Madrid: 'Madrid, Spain', Canberra: 'Canberra, Australia' };
   const dishSize = (n) => /DSS-?(14|43|63)\b|DSS(14|43|63)$/.test(n) ? '70 m' : '34 m';
