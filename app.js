@@ -964,15 +964,53 @@
   $('findInput').addEventListener('input', (e) => runSearch(e.target.value));
   $('findInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = $('findResults').querySelector('li[data-i]'); if (li) li.click(); } });
 
-  function renderExplore() {
-    const box = $('exploreBody'); box.innerHTML = '';
-    for (const sec of SG.explore) {
-      const el = document.createElement('section'); el.className = 'xsec';
-      el.innerHTML = `<h3>${sec.title}</h3><div class="xbody"></div>`;
-      box.appendChild(el);
-      try { sec.render(el.querySelector('.xbody')); } catch (e) { console.error(e); el.querySelector('.xbody').textContent = 'Something went wrong here.'; }
-    }
+  // Explore: every section folds up. Tap a heading to open or close it; your choice is remembered.
+  const XICON = { 'Tonight': '☾', 'Northern lights': '🌌', 'Southern lights': '🌌', 'Mysteries of the Universe': '∞', 'Listen to the universe': '🎧', 'Sci-fi in the real sky': '🖖', 'Quests': '🏅',
+    'Deep sky up tonight': '🔭', 'Worlds around other stars': '🪐', "Messages we've sent to the stars": '📨', 'Stars that change': '🌗', 'Meteor showers': '☄', 'Space stations': '🛰', 'Rocket launches': '🚀',
+    'Deep-space probes': '🛸', 'Talking to space right now': '📡', 'Comets, asteroids & interstellar visitors': '☄️', 'Asteroids passing Earth': '🪨', 'Next eclipses from here': '◐', 'For you': '🎂',
+    'My stargazing log': '👁', 'How dark is my sky?': '🌃', 'Your named stars': '♥' };
+  let xOpen; try { xOpen = new Set(JSON.parse(localStorage.getItem('stargaze-explore-open') || '["Tonight"]')); } catch (e) { xOpen = new Set(['Tonight']); }
+  const saveX = () => { try { localStorage.setItem('stargaze-explore-open', JSON.stringify([...xOpen])); } catch (e) {} };
+  function renderSection(sec, el) {
+    const body = el.querySelector('.xbody');
+    try { sec.render(body); } catch (e) { console.error(e); body.textContent = 'Something went wrong here.'; }
   }
+  function renderExplore() {
+    const box = $('exploreBody'), panel = $('explorePanel'), keep = panel.scrollTop;
+    // a section with a sound playing is kept as it is, so a background refresh never cuts the sound off
+    const keepEls = {}; box.querySelectorAll('.xsec.open').forEach(el => { if (el.querySelector('.snd-now')) keepEls[el.dataset.title] = el; });
+    box.innerHTML = '';
+    const bar = document.createElement('div'); bar.className = 'xtools';
+    bar.innerHTML = `<span class="muted">${SG.explore.length} topics · tap one to open it</span><button data-all>${xOpen.size ? 'Close all' : 'Open all'}</button>`;
+    bar.querySelector('[data-all]').onclick = () => { if (xOpen.size) xOpen.clear(); else SG.explore.forEach(s => xOpen.add(s.title)); saveX(); renderExplore(); };
+    box.appendChild(bar);
+    for (const sec of SG.explore) {
+      const open = xOpen.has(sec.title);
+      if (open && keepEls[sec.title]) { box.appendChild(keepEls[sec.title]); continue; }
+      const el = document.createElement('section'); el.className = 'xsec' + (open ? ' open' : ''); el.dataset.title = sec.title;
+      el.innerHTML = `<button class="xhead" aria-expanded="${open}"><span class="xic">${XICON[sec.title] || '✦'}</span><h3>${sec.title}</h3><span class="chev" aria-hidden="true">›</span></button><div class="xbody"></div>`;
+      el.querySelector('.xhead').onclick = () => toggleSection(sec, el);
+      box.appendChild(el);
+      if (open) renderSection(sec, el); // closed sections aren't built (or loaded) until opened
+    }
+    panel.scrollTop = keep;
+  }
+  function toggleSection(sec, el, force) {
+    const open = force != null ? force : !el.classList.contains('open');
+    el.classList.toggle('open', open); el.querySelector('.xhead').setAttribute('aria-expanded', open);
+    if (open) { xOpen.add(sec.title); if (!el.querySelector('.xbody').childNodes.length) renderSection(sec, el); el.querySelector('.xhead').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else { xOpen.delete(sec.title); el.querySelector('.xbody').innerHTML = ''; }
+    saveX();
+    const all = $('exploreBody').querySelector('[data-all]'); if (all) all.textContent = xOpen.size ? 'Close all' : 'Open all';
+  }
+  // open Explore at one section (used by the feature tour and links)
+  SG.openExploreSection = (title) => {
+    if (!$('explorePanel').classList.contains('open')) openPanel('explorePanel');
+    const sec = SG.explore.find(s => s.title === title || (title === 'Northern lights' && s.title === 'Southern lights'));
+    if (!sec) return;
+    const el = [...$('exploreBody').querySelectorAll('.xsec')].find(x => x.dataset.title === sec.title);
+    if (el) { if (!el.classList.contains('open')) toggleSection(sec, el, true); setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+  };
   function renderToggles() {
     $('toggles').innerHTML = LAYERS.map(([k, label]) => `<button data-k="${k}" class="${state.layers[k] ? 'on' : ''}">${state.layers[k] ? '✓ ' : ''}${label}</button>`).join('');
     $('toggles').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; state.layers[k] = !state.layers[k]; if (state.layers[k] && k === 'starlink') state.layers.satsall = false; if (state.layers[k] && k === 'satsall') state.layers.starlink = false; save(); renderToggles(); if (window.SG && window.SG.onLayer) window.SG.onLayer(k, state.layers[k]); }));

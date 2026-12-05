@@ -124,9 +124,18 @@
   body.pink #card h2 { color: #ffb3dc; }
   .pill.wide { width: 100%; min-height: 44px; }
   #bCamera.on { border-color: var(--accent); color: var(--accent); }
-  .xsec { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
-  .xsec:last-child { border-bottom: 0; margin-bottom: 0; }
-  .xsec h3 { margin: 0 0 8px; font-size: 15px; }
+  .xtools { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 8px; font-size: 12px; }
+  .xtools button { background: none; border: 0; color: var(--accent); font-size: 13px; cursor: pointer; padding: 4px 2px; }
+  .xsec { margin-bottom: 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; }
+  .xsec.open { background: rgba(255, 255, 255, 0.06); border-color: var(--line); }
+  .xhead { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+  .xhead:active { background: rgba(255, 255, 255, 0.05); border-radius: 12px; }
+  .xhead .xic { width: 22px; text-align: center; font-size: 17px; flex: none; }
+  .xsec h3 { margin: 0; font-size: 15px; flex: 1; }
+  .xhead .chev { flex: none; font-size: 22px; line-height: 1; color: var(--muted); transition: transform .2s; }
+  .xsec.open .chev { transform: rotate(90deg); color: var(--accent); }
+  .xsec .xbody { padding: 0 12px 12px; }
+  .xsec:not(.open) .xbody { display: none; }
   .xbody { font-size: 14px; }
   .xbody a { color: var(--accent); }
   .xbody .muted, .xsec .muted { color: var(--muted); font-size: 13px; }
@@ -164,6 +173,13 @@
   /* sounds */
   .snd { margin: 10px 0; } .sndlist { display: flex; flex-wrap: wrap; gap: 6px; }
   .snd-now { margin-top: 8px; } .snd-now audio { width: 100%; } .snd-now video.sv { width: 100%; border-radius: 10px; background: #000; max-height: 38vh; }
+  .sndhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+  .sndhead .x { width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.12); color: var(--text); font-size: 13px; cursor: pointer; flex: none; }
+  #nowPlaying { position: fixed; left: 50%; transform: translate(-50%, 8px); bottom: calc(80px + var(--safe-b)); z-index: 40; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 4px 4px 4px 12px; border-radius: 999px; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+  #nowPlaying.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #nowPlaying .np-l { background: none; border: 0; color: var(--text); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; cursor: pointer; }
+  #nowPlaying .np-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--accent); color: #1a1405; font-size: 12px; cursor: pointer; }
+  .yt { position: relative; padding-top: 56.25%; border-radius: 10px; overflow: hidden; background: #000; } .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   canvas.arecibo { display: block; margin: 8px auto 0; width: 92px; image-rendering: pixelated; border-radius: 4px; }
   /* grab handle on sheets: swipe down to close */
   .grab { position: sticky; top: -14px; z-index: 2; height: 22px; width: 140px; margin: -14px auto -4px; display: flex; justify-content: center; align-items: center; cursor: grab; }
@@ -346,7 +362,7 @@
       <li><b>Positions are approximate.</b> The math is accurate, but phone compasses are often off by 5–15°, especially near cars, metal or magnetic cases. If things look shifted, drag sideways in Point mode to line up a star you know.</li>
       <li><b>Never look at the Sun</b>, with your eyes or through binoculars or a telescope.</li>
       <li>Stargazing happens in the dark: watch your footing, stay off roads, and let someone know where you're going.</li>
-      <li>Your location and sensor data stay on your phone. The app only goes online for Wikipedia summaries, place search, the cloud forecast, satellite orbits, spacecraft positions, and the live feeds below (for planes overhead, your location is rounded to about 10 km first), plus anonymous, cookie-free visit counts (Vercel Analytics).</li>
+      <li>Your location and sensor data stay on your phone. The app only goes online for Wikipedia summaries, place search, the cloud forecast, satellite orbits, spacecraft positions, and the live feeds below (for planes overhead, your location is rounded to about 10 km first). Sounds stream from NASA, Chandra and Radio JOVE servers, and the live radio-telescope streams from YouTube, only when you tap play. Visits are counted anonymously, without cookies (Vercel Analytics).</li>
       <li>Wikipedia summaries are written by volunteers and loaded live. They're usually great, but can be wrong.</li>
     </ul>
     <h3>Explore more</h3>
@@ -372,7 +388,7 @@
       <li>Rocket launches: <a href="https://thespacedevs.com/llapi" target="_blank" rel="noopener">The Space Devs Launch Library 2</a></li>
       <li>Planes: community ADS-B feeds <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL) and <a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a></li>
       <li>Planets around other stars: <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener">NASA Exoplanet Archive</a></li>
-      <li>Sounds: NASA Chandra sonifications (NASA/CXC/SAO, K. Arcand, SYSTEM Sounds); Radio JOVE recordings (Windward Community College, University of Florida); Voyager and Juno plasma-wave audio (NASA/JPL-Caltech/University of Iowa/SwRI); Arecibo message bits: OEIS A248747; pulsar spin rates: Jodrell Bank</li>
+      <li>Sounds: NASA Chandra sonifications (NASA/CXC/SAO, K. Arcand, SYSTEM Sounds); Radio JOVE recordings (Windward Community College, University of Florida); Voyager and Juno plasma-wave audio (NASA/JPL-Caltech/University of Iowa/SwRI); Arecibo message bits: OEIS A248747; pulsar spin rates: Jodrell Bank; live streams: Radio JOVE (K4LED), livemeteors.com, Space Weather Radio</li>
       <li>Telescope view: <a href="https://aladin.cds.unistra.fr/AladinLite/" target="_blank" rel="noopener">Aladin Lite</a> by CDS, Strasbourg (LGPL), with DSS (STScI), Pan-STARRS, SDSS, 2MASS and Mellinger sky surveys</li>
       <li>Faint stars to magnitude 8 and object sizes: d3-celestial</li>
       <li>Spacecraft, comet and asteroid positions: <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">NASA JPL Horizons</a></li>

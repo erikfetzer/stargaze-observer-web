@@ -74,6 +74,15 @@
     vela: { t: 'The Vela Pulsar\'s nebula', kind: 'sonify', video: true, src: CH + '/photo/2024/ar/ar_vela_composite.mp4', credit: CXC, page: CH + '/sound/vela.html',
       what: 'The cloud blown by the Vela pulsar, a dead star spinning 11 times a second, in a radar-like sweep.' },
   };
+  // live streams (they come and go: amateur stations run them when they can)
+  Object.assign(S, {
+    jove_live: { t: 'Live: Radio JOVE telescope (Jupiter & Sun)', kind: 'live', youtube: 'UCtawz3MnMBwjz9ShhSC0ygQ', credit: 'Larry Dodd (K4LED), Radio JOVE', page: 'https://www.youtube.com/channel/UCtawz3MnMBwjz9ShhSC0ygQ/live',
+      what: 'A live radio telescope from NASA\'s Radio JOVE project: you hear its receiver tuned to 20.1 MHz and see its spectrograph. When Jupiter or the Sun is "on," bursts sweep across the screen and crackle in the speaker. Most of the time it\'s a gentle hiss from the galaxy and Earth\'s own radio noise.' },
+    meteor_live: { t: 'Live: meteor radar pings', kind: 'live', youtube: 'UCa14fOybJ4qTosQPa1TJdcw', credit: 'livemeteors.com', page: 'https://livemeteors.com/',
+      what: 'A radio tuned to a far-away transmitter it normally can\'t hear. When a meteor burns up, its glowing trail reflects the signal for a moment and you hear a "ping," day or night, clouds or not. Busiest just before dawn and during meteor showers.' },
+    swradio: { t: 'Live: Space Weather Radio (Roswell, NM)', kind: 'live', external: true, credit: 'Stan Nelson / spaceweather.com', page: 'https://spaceweather.com/radio/index.php',
+      what: 'Meteor echoes from a radio station in Roswell, New Mexico, streaming live for years. It opens on spaceweather.com (its stream can\'t play inside a secure page).' },
+  });
   // pulsars: rebuilt from their real spin rates (recordings by Jodrell Bank are linked)
   const PULSARS = [
     { id: 'psr_vela', name: 'Vela Pulsar', ra: 128.836, dec: -45.176, period: 0.089328, ly: 950, born: 'about 11,000 years ago', con: 'Vela' },
@@ -87,12 +96,13 @@
   // which sounds go on which card
   function soundsFor(o) {
     if (!o) return [];
-    if (o.kind === 'planet') return ({ Jupiter: ['jup_s', 'jup_l', 'jup_mix', 'jupiter_x', 'ganymede'], Saturn: ['saturn'], Uranus: ['uranus'], Sun: ['sun_burst'] })[o.name] || [];
+    if (o.kind === 'planet') return ({ Jupiter: ['jove_live', 'jup_s', 'jup_l', 'jup_mix', 'jupiter_x', 'ganymede'], Saturn: ['saturn'], Uranus: ['uranus'], Sun: ['sun_burst', 'jove_live'] })[o.name] || [];
     if (o.kind === 'dso') return ({ M31: ['m31', 'm31_radio'], M87: ['m87', 'm87_radio'], M16: ['m16'], M1: ['m1', '@psr_crab'], M51: ['m51'], M104: ['m104'], 'NGC 3372': ['carina', 'etacar'], 'Sgr A*': ['sgra', 'gc', 'galaxy_hiss'] })[o.id] || [];
     if (o.kind === 'con') return ({ Per: ['perseus'], Cas: ['casa', 'tycho'], Cen: ['cena'], Vel: ['vela', '@psr_vela', 'southring'], Sgr: ['gc', 'galaxy_hiss'], Car: ['carina', 'etacar'] })[o.id] || [];
     if (o.kind === 'probe') return ({ voyager1: ['voyager'] })[o.id] || [];
     if (o.kind === 'mystery') return ({ blackholes: ['perseus', 'm87', 'sgra'], neutron: ['@psr_vela', '@psr_crab', '@psr_0437'], wow: ['@wow'], alone: ['@wow', '@arecibo'], darkmatter: [], bigbang: ['galaxy_hiss'] })[o.id] || [];
     if (o.kind === 'msg' && o.id === 'arecibo') return ['@arecibo'];
+    if (o.kind === 'radiant') return ['meteor_live', 'swradio'];
     if (o.kind === 'pulsar') return ['@' + o.id];
     return [];
   }
@@ -103,11 +113,20 @@
   SG.stopSounds = stopAll;
   function mediaPlayer(box, s) {
     stopAll();
+    if (s.external) { box.innerHTML = `<p><a class="pill" href="${esc(s.page)}" target="_blank" rel="noopener">▶ Open the live stream →</a></p>`; return; }
+    if (s.youtube) {
+      box.innerHTML = `<div class="snd-now"><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=${esc(s.youtube)}&autoplay=1&playsinline=1" title="${esc(s.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        <p class="muted" style="font-size:11px;margin:4px 0 0">${esc(s.credit)} · If it says the stream is offline, the station is taking a break: <a href="${esc(s.page)}" target="_blank" rel="noopener">check the channel</a>. Plays from YouTube.</p></div>`;
+      const f = box.querySelector('iframe');
+      current = { el: f, stop: () => { f.src = 'about:blank'; } };
+      return;
+    }
     const tag = s.video ? 'video' : 'audio';
     box.innerHTML = `<div class="snd-now"><${tag} controls playsinline autoplay preload="auto" src="${esc(s.src)}"${s.video ? ' class="sv"' : ''}></${tag}>
       <p class="muted" style="font-size:11px;margin:4px 0 0">${esc(s.credit)} · <a href="${esc(s.page)}" target="_blank" rel="noopener">source</a></p></div>`;
     const m = box.querySelector(tag);
     m.onerror = () => { box.innerHTML = `<p class="muted">Couldn't play it here. <a href="${esc(s.page)}" target="_blank" rel="noopener">Listen on the original page →</a></p>`; };
+    m.onended = () => mini(false);
     current = { el: m, stop: () => { m.pause(); } };
   }
   // Web Audio synth for pulsars, the Wow! signal and the Arecibo message
@@ -165,9 +184,9 @@
   function setStatus(box, text, secs, stopFn, note) {
     box.innerHTML = `<div class="snd-now"><p><b>${esc(text)}</b></p><div class="msgbar"><i style="width:0;transition:width ${secs}s linear"></i></div>${note ? `<p class="muted" style="font-size:12px">${esc(note)}</p>` : ''}<button class="pill" data-stop>■ Stop</button></div>`;
     requestAnimationFrame(() => { const i = box.querySelector('.msgbar i'); if (i) i.style.width = '100%'; });
-    let t = setTimeout(() => { current = null; const b = box.querySelector('[data-stop]'); if (b) b.textContent = '↺ Play again'; }, secs * 1000);
+    let t = setTimeout(() => { current = null; mini(false); const b = box.querySelector('[data-stop]'); if (b) b.textContent = '↺ Play again'; }, secs * 1000);
     current = { stop: () => { clearTimeout(t); stopFn(); } };
-    box.querySelector('[data-stop]').onclick = () => { if (current) { stopAll(); box.querySelector('[data-stop]').textContent = '↺ Play again'; } else box._replay && box._replay(); };
+    box.querySelector('[data-stop]').onclick = () => { if (current) { stopAll(); mini(false); box.querySelector('[data-stop]').textContent = '↺ Play again'; } else if (box._replay) { box._replay(); mini(true); } };
   }
   function play(box, key) {
     box._replay = () => play(box, key);
@@ -176,25 +195,58 @@
     if (key.startsWith('@psr')) return synthPulsar(box, PULSARS.find(p => p.id === key.slice(1)));
     mediaPlayer(box, S[key]);
   }
+  // ---------- one sound at a time: tap to play, tap again (or ✕) to clear ----------
+  let active = null; // { btn, box, key }
+  function clearSound() {
+    stopAll();
+    if (active) { active.box.innerHTML = ''; active.btn.classList.remove('on'); active = null; }
+    mini(false);
+  }
+  SG.clearSound = clearSound;
+  // if the player disappears (its section folded up, a panel closed), stop the sound too
+  SG.onFrame.push(() => { if (active && !active.box.isConnected) clearSound(); });
+  function select(btn, box, key, what) {
+    if (active && active.btn === btn) { clearSound(); return; }
+    if (active) { active.btn.classList.remove('on'); if (active.box !== box) active.box.innerHTML = ''; }
+    btn.classList.add('on'); active = { btn, box, key };
+    box.innerHTML = `<div class="sndhead"><b>${icon(key)} ${esc(label(key))}</b><button class="x" data-clear aria-label="Stop and close">✕</button></div>${what ? `<p style="font-size:13px;margin:6px 0">${esc(what)}</p>` : ''}<div class="sndbody"></div>`;
+    box.querySelector('[data-clear]').onclick = clearSound;
+    play(box.querySelector('.sndbody'), key);
+    watchBox(box); mini(true);
+    setTimeout(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+  }
+  // a small "now playing" bar, so you can stop it from anywhere
+  let bar = null;
+  function mini(on) {
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'nowPlaying';
+      bar.innerHTML = '<button class="np-l"></button><button class="np-x" aria-label="Stop">■</button>';
+      document.body.appendChild(bar);
+      bar.querySelector('.np-x').onclick = clearSound;
+      bar.querySelector('.np-l').onclick = () => active && active.box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    if (on && active) bar.querySelector('.np-l').textContent = `${icon(active.key)} ${label(active.key)}`;
+    playing = !!(on && active); show();
+  }
+  // only show the bar when the player itself has scrolled out of sight
+  let playing = false, boxVisible = true, watched = null;
+  const show = () => bar && bar.classList.toggle('on', playing && !boxVisible);
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) boxVisible = e.isIntersecting; show(); }) : null;
+  function watchBox(box) { if (!io || watched === box) return; if (watched) io.unobserve(watched); watched = box; boxVisible = true; io.observe(box); }
   const label = (k) => k === '@wow' ? 'The Wow! signal, rebuilt' : k === '@arecibo' ? 'The Arecibo message' : k.startsWith('@psr') ? PULSARS.find(p => p.id === k.slice(1)).name + ' ticking' : S[k].t;
-  const icon = (k) => k.startsWith('@psr') || k === '@wow' || k === '@arecibo' || (S[k] && S[k].kind === 'radio') ? '📻' : S[k] && S[k].kind === 'space' ? '🛰' : '🎧';
+  const icon = (k) => S[k] && S[k].kind === 'live' ? '🔴' : k.startsWith('@psr') || k === '@wow' || k === '@arecibo' || (S[k] && S[k].kind === 'radio') ? '📻' : S[k] && S[k].kind === 'space' ? '🛰' : '🎧';
 
   SG.cardExtras.push((o) => {
     const list = soundsFor(o); if (!list.length) return null;
     return { block: true, html: `<div class="snd"><div class="sndlist">${list.map(k => `<button class="pill" data-snd="${esc(k)}">${icon(k)} ${esc(label(k))}</button>`).join('')}</div><div class="sndbox"></div></div>`,
       bind: (el) => {
         const box = el.querySelector('.sndbox');
-        el.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => {
-          el.querySelectorAll('[data-snd]').forEach(x => x.classList.toggle('on', x === b));
-          const k = b.dataset.snd; play(box, k);
-          if (!k.startsWith('@') && S[k].what) box.insertAdjacentHTML('afterbegin', `<p style="font-size:13px;margin:6px 0">${esc(S[k].what)}</p>`);
-          setTimeout(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
-        });
+        el.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { const k = b.dataset.snd; select(b, box, k, !k.startsWith('@') ? S[k].what : ''); });
       } };
   });
   // closing the card stops the sound
   const cardEl = $('card');
-  if (cardEl) new MutationObserver(() => { if (!cardEl.classList.contains('open')) stopAll(); }).observe(cardEl, { attributes: true, attributeFilter: ['class'] });
+  if (cardEl) new MutationObserver(() => { if (!cardEl.classList.contains('open') && active && cardEl.contains(active.box)) clearSound(); }).observe(cardEl, { attributes: true, attributeFilter: ['class'] });
 
   SG.cards.pulsar = (p) => ({
     html: `<h2>📻 ${esc(p.name)}</h2><div class="sub">Pulsar in ${esc(p.con)} · ${p.ly.toLocaleString()} light-years away · too faint to see</div>
@@ -206,6 +258,7 @@
 
   // ---------- Explore: Listen to the universe ----------
   const GROUPS = [
+    ['🔴 Live right now', ['jove_live', 'meteor_live', 'swradio']],
     ['📻 From radio telescopes', ['jup_s', 'jup_l', 'jup_mix', 'sun_burst', 'galaxy_hiss', '@psr_vela', '@psr_crab', '@psr_0329', '@psr_0437', 'm31_radio', 'm87_radio', '@wow']],
     ['🛰 Heard by spacecraft', ['voyager', 'ganymede']],
     ['🎧 Telescope pictures turned into sound', ['perseus', 'm87', 'gc', 'sgra', 'm16', 'm1', 'm31', 'm51', 'm104', 'carina', 'etacar', 'casa', 'tycho', 'cena', 'southring', 'vela', 'jupiter_x', 'saturn', 'uranus']],
@@ -218,14 +271,12 @@
       <div class="sndbox" style="margin-top:8px"></div>`;
     const box = el.querySelector('.sndbox');
     el.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => {
-      el.querySelectorAll('[data-snd]').forEach(x => x.classList.toggle('on', x === b));
-      const k = b.dataset.snd; play(box, k);
+      const k = b.dataset.snd;
       const what = k.startsWith('@psr') ? `A pulsar: a dead star the size of a city, spinning ${(1 / PULSARS.find(p => p.id === k.slice(1)).period).toFixed(1)} times a second. Each tick is one turn, at its real speed.` : !k.startsWith('@') ? S[k].what : '';
-      if (what) box.insertAdjacentHTML('afterbegin', `<p style="font-size:13px;margin:6px 0">${esc(what)}</p>`);
-      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      select(b, box, k, what);
     });
   } });
   // stop sounds when Explore closes
-  const ex = $('explorePanel'); if (ex) new MutationObserver(() => { if (!ex.classList.contains('open') && !(cardEl && cardEl.classList.contains('open'))) stopAll(); }).observe(ex, { attributes: true, attributeFilter: ['class'] });
+  const ex = $('explorePanel'); if (ex) new MutationObserver(() => { if (!ex.classList.contains('open') && active && ex.contains(active.box)) clearSound(); }).observe(ex, { attributes: true, attributeFilter: ['class'] });
 
 })();

@@ -32,7 +32,7 @@
     ['Explore', [
       ['☾', 'Tonight', 'Is tonight good for stargazing? A score from the cloud forecast, moonlight and darkness, with the best hours to go out.', 'explore:Tonight'],
       ['∞', 'Mysteries of the Universe', 'Dark matter, black holes, the Big Bang, aliens, the Wow! signal, stardust and more, explained for curious kids, with a button to find each one in the sky.', 'explore:Mysteries of the Universe'],
-      ['🎧', 'Listen to the universe', 'Hear Jupiter\'s radio storms and the Milky Way\'s hiss picked up by radio telescopes, pulsars ticking at their real speed, Voyager 1 in interstellar space, NASA\'s black-hole sounds, the Wow! signal and the Arecibo message. Sounds also appear on the cards for Jupiter, Andromeda, the Crab Nebula and more.', 'explore:Listen to the universe'],
+      ['🎧', 'Listen to the universe', 'Tune in to live radio telescopes and meteor-radar pings, hear Jupiter\'s radio storms and the Milky Way\'s hiss, pulsars ticking at their real speed, Voyager 1 in interstellar space, NASA\'s black-hole sounds, the Wow! signal and the Arecibo message. Sounds also appear on the cards for Jupiter, Andromeda, the Crab Nebula and more.', 'explore:Listen to the universe'],
       ['🖖', 'Sci-fi in the real sky', 'Point at where famous stories happen: Vulcan from Star Trek, Arrakis from Dune, Krypton, Pandora from Avatar, Interstellar\'s wormhole at Saturn, 2001\'s monolith on the Moon, Project Hail Mary and more, each with the real science behind it.', 'explore:Sci-fi in the real sky'],
       ['🏅', 'Quests', 'Star-hop like a navigator: find Orion, follow his belt to Sirius, use the Big Dipper to find Polaris, go on a deep-sky safari. Finish a quest to earn a badge.', 'explore:Quests'],
       ['🔍', 'Deep sky up tonight', 'The best galaxies, star clusters and nebulae well placed right now, marked as naked-eye, binocular or telescope targets.', 'explore:Deep sky up tonight'],
@@ -74,7 +74,7 @@
       if (kind === 'point') document.getElementById('bSensors').click();
       else if (kind === 'click') document.getElementById(a).click();
       else if (kind === 'panel') { SG.openPanel(a); if (c) { const t = document.getElementById(c); if (t) t.scrollIntoView({ block: 'start' }); } }
-      else if (kind === 'explore') { SG.openPanel('explorePanel'); setTimeout(() => { const h = [...document.querySelectorAll('#exploreBody h3')].find(x => x.textContent === a || (a === 'Northern lights' && x.textContent === 'Southern lights')); if (h) h.scrollIntoView({ block: 'start' }); }, 60); }
+      else if (kind === 'explore') SG.openExploreSection(a);
       else if (kind === 'layer') { if (!SG.state.layers[a]) { const btn = document.querySelector(`#toggles [data-k="${a}"]`); if (btn) btn.click(); } SG.toast('Turned on in Layers', 1800); }
     }, 60);
   }));
