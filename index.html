@@ -161,6 +161,10 @@
   .ver { text-align: center; font-size: 11px; color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
   #updateBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); z-index: 65; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.6); border-radius: 14px; padding: 8px 10px 8px 14px; font-size: 13px; width: max-content; max-width: calc(100% - 20px); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 30px rgba(0,0,0,0.4); }
   #updateBar span { flex: 1; }
+  /* grab handle on sheets: swipe down to close */
+  .grab { position: sticky; top: -14px; z-index: 2; height: 22px; width: 140px; margin: -14px auto -4px; display: flex; justify-content: center; align-items: center; cursor: grab; }
+  #card .grab { top: -16px; margin: -16px auto -6px; }
+  .grab::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
   /* Live feeds, worlds, logbook */
   .live { background: rgba(93, 255, 160, 0.07); border-left: 3px solid #5dffa0; padding: 8px 10px; border-radius: 8px; }
   .aur { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.06); }
@@ -419,6 +423,7 @@
   <script src="moon.js"></script>
   <script src="logbook.js"></script>
   <script src="darksky.js"></script>
+  <script src="sheets.js"></script>
   <script src="tour.js"></script>
 </body>
 </html>
