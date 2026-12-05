@@ -52,6 +52,35 @@
     };
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
+  // ---------- Back button / gesture closes what's open (Android back, browser back) ----------
+  // While anything is open we keep one extra history entry; pressing Back pops it and closes the top thing
+  // instead of leaving the app. The page's URL (and any share link in it) is never changed.
+  const $ = (id) => document.getElementById(id);
+  const isOpen = (id) => { const e = $(id); return !!e && e.classList.contains('open'); };
+  const anyOpen = () => isOpen('card') || isOpen('tour') || isOpen('scope') || (SG.journeyActive && SG.journeyActive()) || sheets.some(el => !isCard(el) && el.classList.contains('open'));
+  function closeTop() {
+    if (isOpen('card')) SG.closeCard();
+    else if (isOpen('scope')) $('scope').classList.remove('open');
+    else if (isOpen('tour')) $('tour').classList.remove('open');
+    else if (SG.journeyActive && SG.journeyActive()) SG.stopJourney();
+    else SG.closePanels();
+  }
+  let pushed = false, ignorePop = false;
+  function sync() {
+    const open = anyOpen();
+    if (open && !pushed) { history.pushState({ stargazeSheet: 1 }, ''); pushed = true; }
+    else if (!open && pushed) { pushed = false; ignorePop = true; history.back(); }
+  }
+  window.addEventListener('popstate', () => {
+    if (ignorePop) { ignorePop = false; return; }
+    if (!pushed) return;
+    pushed = false; closeTop();
+    setTimeout(sync, 0); // something else still open (e.g. a sheet under the card): keep Back working for it
+  });
+  const mo = new MutationObserver(() => sync());
+  const watch = () => ['card', 'tour', 'scope', 'jbar'].map($).concat(sheets).filter(Boolean).forEach(el => { if (!el.dataset.sgWatch) { el.dataset.sgWatch = '1'; mo.observe(el, { attributes: true, attributeFilter: ['class'] }); } });
+  watch(); setInterval(watch, 2000); // tour / telescope / journey bar are created later
+
   // Escape closes the card first, then any open sheet
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || (SG.journeyActive && SG.journeyActive())) return;
