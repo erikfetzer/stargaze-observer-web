@@ -4,12 +4,6 @@
 // mark: a temporary marker (e.g. a supernova that has since faded) at J2000 RA/Dec in degrees.
 window.SKY_HISTORY = [
   {
-    id: 'zara', theme: 'pink', tz: 'America/Denver', year: '2010', title: '✦ Zara\'s birthday ✦',
-    date: 'September 6, 2010, 9:00 pm', place: 'Denver, Colorado', lat: 39.74, lon: -104.99,
-    utc: [2010, 9, 7, 3, 0], target: { planet: 'Jupiter' }, fov: 60,
-    text: 'The sky over Denver on the night of September 6, 2010. Jupiter was rising in the east, just two weeks from its closest approach to Earth since 1963. Faint Uranus sat only about a degree beside it, close enough to share a binocular view. The Moon was almost new, so the sky was dark, with the Summer Triangle and the Milky Way overhead. Earlier that evening, brilliant Venus had glowed low in the west. Happy birthday, Zara. 💗'
-  },
-  {
     id: 'pyramids', julian: 'c. 2560 BCE', year: '≈2560 BCE', title: 'The pole star of the pyramid builders',
     date: 'Summer solstice, around 2560 BCE', place: 'Giza, Egypt', lat: 29.98, lon: 31.13,
     utc: [-2559, 6, 21, 22, 0], target: { star: 'Thuban' }, fov: 80,
@@ -70,21 +64,27 @@ window.SKY_HISTORY = [
     text: 'At this moment Neil Armstrong stepped onto the Moon. Look west: in that crescent Moon, low in the evening sky, two people were standing for the first time, and 600 million people were watching on TV.'
   },
   {
+    id: 'zara', theme: 'pink', tz: 'America/Denver', year: '2010', title: '✦ Zara\'s birthday ✦',
+    date: 'September 6, 2010, 9:00 pm', place: 'Denver, Colorado', lat: 39.74, lon: -104.99,
+    utc: [2010, 9, 7, 3, 0], target: { planet: 'Jupiter' }, fov: 60,
+    text: 'The sky over Denver on the night of September 6, 2010. Jupiter was rising in the east, just two weeks from its closest approach to Earth since 1963. Faint Uranus sat only about a degree beside it, close enough to share a binocular view. The Moon was almost new, so the sky was dark, with the Summer Triangle and the Milky Way overhead. Earlier that evening, brilliant Venus had glowed low in the west. Happy birthday, Zara. 💗'
+  },
+  {
     id: 'eclipse2017', tz: 'America/Chicago', year: '2017', title: 'The Great American Eclipse',
     date: 'August 21, 2017, 1:21 pm', place: 'Carbondale, Illinois', lat: 37.73, lon: -89.22,
     utc: [2017, 8, 21, 18, 21], target: { planet: 'Sun' }, fov: 30,
     text: 'The first total solar eclipse to sweep across the US from coast to coast since 1918. Carbondale had one of the longest totalities, about 2 minutes 40 seconds, and was in the path again in 2024.'
   },
   {
-    id: 'eclipse2024', tz: 'America/Chicago', year: '2024', title: 'The 2024 total eclipse',
-    date: 'April 8, 2024, 1:41 pm', place: 'Dallas, Texas', lat: 32.78, lon: -96.80,
-    utc: [2024, 4, 8, 18, 41], target: { planet: 'Sun' }, fov: 30,
-    text: 'The Moon\'s shadow crossed Mexico, the United States and Canada. Dallas got nearly four minutes of totality: the sky went dark, planets came out, and the Sun\'s glowing corona appeared.'
-  },
-  {
     id: 'conj2020', tz: 'America/Denver', year: '2020', title: 'The "Christmas Star" over Denver',
     date: 'December 21, 2020, 5:45 pm', place: 'Denver, Colorado', lat: 39.74, lon: -104.99,
     utc: [2020, 12, 22, 0, 45], target: { planet: 'Jupiter' }, fov: 20,
     text: 'Jupiter and Saturn passed just a tenth of a degree apart, low in the southwest after sunset. They hadn\'t looked that close since 1623, or been that close and easy to see since 1226.'
+  },
+  {
+    id: 'eclipse2024', tz: 'America/Chicago', year: '2024', title: 'The 2024 total eclipse',
+    date: 'April 8, 2024, 1:41 pm', place: 'Dallas, Texas', lat: 32.78, lon: -96.80,
+    utc: [2024, 4, 8, 18, 41], target: { planet: 'Sun' }, fov: 30,
+    text: 'The Moon\'s shadow crossed Mexico, the United States and Canada. Dallas got nearly four minutes of totality: the sky went dark, planets came out, and the Sun\'s glowing corona appeared.'
   }
 ];
