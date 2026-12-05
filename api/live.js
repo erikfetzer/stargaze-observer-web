@@ -6,6 +6,7 @@
 //   /api/live?feed=mars       NASA: Perseverance's latest raw images
 //   /api/live?feed=exo        NASA Exoplanet Archive: planets around naked-eye stars + small temperate planets
 //   /api/live?feed=planes&lat=39.7&lon=-105.0   ADS-B Exchange-style community feeds (adsb.lol, airplanes.live)
+//   /api/live?feed=arecibo    the 1974 Arecibo message's bits (OEIS A248747)
 const UA = { 'User-Agent': 'stargaze.observer (https://stargaze.observer)' };
 const get = async (url, type = 'json', ms = 12000) => {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
@@ -127,7 +128,15 @@ async function planes(q) {
   return [{ time: Date.now(), src, ac }, 'public, s-maxage=8, stale-while-revalidate=10'];
 }
 
-const FEEDS = { dsn, aurora, launches, neo, mars, exo, planes };
+// ---------- the Arecibo message's 1,679 bits (OEIS A248747) ----------
+async function arecibo() {
+  const t = await get('https://oeis.org/A248747/b248747.txt', 'text');
+  const bits = t.split('\n').map(l => l.trim().split(/\s+/)).filter(p => p.length === 2 && /^\d+$/.test(p[0])).sort((a, b) => a[0] - b[0]).map(p => p[1]).join('');
+  if (!/^[01]{1679}$/.test(bits)) throw new Error('bad message');
+  return [{ bits, source: 'OEIS A248747' }, 'public, s-maxage=2592000, stale-while-revalidate=2592000'];
+}
+
+const FEEDS = { dsn, aurora, launches, neo, mars, exo, planes, arecibo };
 export default async function handler(req, res) {
   const f = FEEDS[String(req.query.feed || '')];
   if (!f) { res.status(404).json({ error: 'unknown feed' }); return; }

@@ -52,6 +52,7 @@ It's a static site with no build step. Phones only expose motion sensors, the ca
 - Beyond the Sun (`worlds.js`): naked-eye stars with planets and small temperate worlds (NASA Exoplanet Archive), messages sent to the stars and how far they've traveled, and variable stars (Algol, Delta Cephei) whose brightness really changes in the sky
 - The Moon up close (`moon.js`): maria, craters and every landing site from Luna 9 to Blue Ghost, oriented as the Moon really sits in your sky
 - Stargazing log & badges (`logbook.js`) and "How dark is my sky?" (`darksky.js`): a Globe at Night–style star-count test plus the nearest dark-sky places
+- Listen to the universe (`sounds.js`): radio-telescope recordings (Radio JOVE: Jupiter, the Sun, the Milky Way), pulsars synthesized at their real spin rates, Voyager 1 and Juno plasma-wave audio, NASA Chandra sonifications, the Wow! signal rebuilt from 6EQUJ5 and the real Arecibo message bits (via `/api/live?feed=arecibo`, OEIS A248747). Media streams from the original NASA/Chandra/Radio JOVE servers
 
 ## Next ideas
 Milky Way band, deep-sky objects (Messier list is in d3-celestial), search ("where's Jupiter?" with an arrow), ISS passes, meteor-shower radiants, an LLM "tell me more" button.
