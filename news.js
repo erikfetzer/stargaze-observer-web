@@ -48,7 +48,7 @@
         ${finds[k].length ? `<div class="nfind">${finds[k].map((o, j) => `<button class="pill" data-k="${k}" data-j="${j}">◎ Find ${esc(SG.displayName(o))}</button>`).join('')}</div>` : ''}
       </li>`).join('')}</ul>
       ${data.items.length > 8 ? `<button class="pill" data-more>${showAll ? 'Show fewer' : `Show ${data.items.length - 8} more`}</button>` : ''}
-      ${nPlanets ? `<h4>New worlds: ${nPlanets} planet${nPlanets > 1 ? 's' : ''} confirmed in the last two months</h4>
+      ${nPlanets ? `<h4>New worlds: ${nPlanets} planet${nPlanets > 1 ? 's' : ''} announced in the last two months</h4>
         <ul class="xlist">${hosts.slice(0, 8).map((h, k) => { const alt = SG.enuToAzAlt(h.enu).alt; const ly = h.dist ? h.dist * PC_LY : null;
           return `<li data-h="${k}"><div class="l"><b>${esc(h.planets.map(p => p.pl_name).join(', '))}</b><br><span class="muted">${ly ? (ly < 100 ? ly.toFixed(1) : Math.round(ly).toLocaleString()) + ' light-years' : 'distance unknown'}${h.planets[0].discoverymethod ? ' · ' + esc(h.planets[0].discoverymethod.toLowerCase()) : ''}${h.temperate.length ? ' · <b style="color:#7fe0a0">maybe habitable</b>' : ''}</span></div><span class="r">${alt > 0 ? Math.round(alt) + '° up' : 'below horizon'}</span></li>`; }).join('')}</ul>
         <p class="muted" style="font-size:11px">Planets: NASA Exoplanet Archive. Most of these stars are far too faint to see, but you can point right at where they are.</p>` : ''}
