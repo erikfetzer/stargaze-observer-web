@@ -144,10 +144,11 @@ const NEWS_SOURCES = [
   { name: 'Webb (ESA/NASA)', url: 'https://esawebb.org/news/feed/' },
   { name: 'NOIRLab', url: 'https://noirlab.edu/public/news/feed/' },
   { name: 'NASA JPL', url: 'https://www.jpl.nasa.gov/feeds/news/', filter: true },
-  { name: 'NASA Science', url: 'https://science.nasa.gov/feed/', filter: true },
+  { name: 'NASA Science', url: 'https://science.nasa.gov/feed/', filter: true, strict: true },
 ];
 // only space discoveries (agency feeds also carry Earth science, budgets, events…)
 const ASTRO = /\b(star|stars|stellar|planet|planets|exoplanet|galax|black hole|nebula|supernova|nova|comet|asteroid|meteor|moon|moons|lunar|mars|martian|jupiter|saturn|uranus|neptune|pluto|mercury|venus|sun|solar|universe|cosmic|cosmos|telescope|webb|hubble|roman|chandra|euclid|gaia|dark matter|dark energy|quasar|pulsar|magnetar|neutron|radio burst|gravitational|interstellar|milky way|cluster|dwarf|orbit|crater|ring)/i;
+const NOT_DISCOVERY = /\b(partner|partners|partnership|habitat|astronaut|astronauts|crew|space station|research schedule|wound|health|students|stem|contract|industry|commercial|artemis|launch|hearing|budget|earth science|climate|wildfire|fires|ocean|farm|agricultur)/i;
 const NOT_NEWS = /\b(statement|budget|hiring|job|webinar|media accreditation|briefing|event|conference|award|anniversary|announcement of opportunity|apod)\b/i;
 const unesc = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;|&rsquo;/g, '\u2019').replace(/&#8216;|&lsquo;/g, '\u2018').replace(/&#8220;|&ldquo;/g, '\u201c').replace(/&#8221;|&rdquo;/g, '\u201d').replace(/&#8211;|&ndash;/g, '\u2013').replace(/&#8212;|&mdash;/g, '\u2014').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&');
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? unesc(m[1]).trim() : ''; };
@@ -160,31 +161,33 @@ function summarize(html) {
 async function news() {
   const got = await Promise.all(NEWS_SOURCES.map(async (src) => {
     try {
-      const xml = await get(src.url, 'text', 9000);
+      const xml = await get(src.url, 'text', 14000);
       return [...xml.matchAll(/<item\b[\s\S]*?<\/item>/g)].slice(0, 15).map(([it]) => {
         let title = tag(it, 'title').replace(/^(Science|Photo|Organisation|Picture of the Month|Announcement) Release:\s*/i, '');
         const link = tag(it, 'link') || ((it.match(/<guid[^>]*>([^<]+)</) || [])[1] || '');
         const date = Date.parse(tag(it, 'pubDate') || tag(it, 'dc:date')) || 0;
         const desc = tag(it, 'description');
         const img = (it.match(/<enclosure[^>]+url="([^"]+)"[^>]*type="image/) || it.match(/<media:(?:content|thumbnail)[^>]+url="([^"]+\.(?:jpe?g|png|webp)[^"]*)"/i) || unesc(desc).match(/<img[^>]+src="([^"]+)"/i) || [])[1] || null;
-        return { source: src.name, title, link, date, summary: summarize(desc), img, filter: !!src.filter };
-      }).filter(x => x.title && /^https:\/\//.test(x.link) && !NOT_NEWS.test(x.title) && (!x.filter || ASTRO.test(x.title + ' ' + x.summary)));
+        return { source: src.name, title, link, date, summary: summarize(desc), img, filter: !!src.filter, strict: !!src.strict };
+      }).filter(x => x.title && /^https:\/\//.test(x.link) && !NOT_NEWS.test(x.title) && (!x.filter || (ASTRO.test(x.strict ? x.title : x.title + ' ' + x.summary) && !NOT_DISCOVERY.test(x.title))));
     } catch (e) { return []; }
   }));
   const seen = new Set(), items = [];
   for (const x of got.flat().sort((a, b) => b.date - a.date)) {
     const k = x.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
-    if (seen.has(k)) continue; seen.add(k); delete x.filter; items.push(x);
+    if (seen.has(k)) continue; seen.add(k); delete x.filter; delete x.strict; items.push(x);
   }
   if (!items.length) throw new Error('no news');
   // planets confirmed in the last ~2 months (NASA Exoplanet Archive)
-  let planets = [];
+  // planets added to the archive recently: newest first (date compares as text, YYYY-MM-DD)
+  let planets = [], planetsNote = null;
   try {
+    const q = `select top 300 pl_name,hostname,ra,dec,sy_dist,pl_rade,pl_bmasse,pl_orbper,pl_eqt,discoverymethod,disc_facility,releasedate from pscomppars order by releasedate desc`;
+    const rows = await get(`https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=${encodeURIComponent(q)}&format=json`, 'json', 15000);
     const since = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 10);
-    const q = `select pl_name,hostname,ra,dec,sy_dist,pl_rade,pl_bmasse,pl_orbper,pl_eqt,discoverymethod,disc_facility,releasedate from pscomppars where releasedate >= '${since}' order by releasedate desc`;
-    planets = await get(`https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=${encodeURIComponent(q)}&format=json`, 'json', 15000);
-  } catch (e) { planets = []; }
-  return [{ time: Date.now(), items: items.slice(0, 24), planets: (Array.isArray(planets) ? planets : []).slice(0, 200) }, 'public, s-maxage=10800, stale-while-revalidate=43200'];
+    planets = (Array.isArray(rows) ? rows : []).filter(p => String(p.releasedate || '').slice(0, 10) >= since);
+  } catch (e) { planets = []; planetsNote = String(e && e.message || e).slice(0, 120); }
+  return [{ time: Date.now(), items: items.slice(0, 24), planets: (Array.isArray(planets) ? planets : []).slice(0, 200), planetsNote }, 'public, s-maxage=10800, stale-while-revalidate=43200'];
 }
 
 const FEEDS = { dsn, aurora, launches, neo, mars, exo, planes, arecibo, news };
