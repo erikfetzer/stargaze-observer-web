@@ -13,7 +13,7 @@
   const rerender = () => { if ($('explorePanel') && $('explorePanel').classList.contains('open')) SG.renderExplore(); };
   function load() {
     if (status !== 'idle') return; status = 'loading';
-    SG.liveFeed('news', 3 * 3600000, '&v=4').then(d => { data = d; status = 'ok'; prepPlanets(); rerender(); }, () => { status = 'error'; rerender(); });
+    SG.liveFeed('news', 3 * 3600000, '&v=5').then(d => { data = d; status = 'ok'; prepPlanets(); rerender(); }, () => { status = 'error'; rerender(); });
   }
   // new planets get sky positions so you can point at their stars
   const pts = [];

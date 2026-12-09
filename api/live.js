@@ -155,8 +155,8 @@ const NEWS_SOURCES = [
 // only space discoveries (agency feeds also carry Earth science, budgets, events…)
 const ASTRO = /\b(star|stars|stellar|planet|planets|exoplanet|galax|black hole|nebula|supernova|nova|comet|asteroid|meteor|moon|moons|lunar|mars|martian|jupiter|saturn|uranus|neptune|pluto|mercury|venus|sun|solar|universe|cosmic|cosmos|telescope|webb|hubble|roman|chandra|euclid|gaia|dark matter|dark energy|quasar|pulsar|magnetar|neutron|radio burst|gravitational|interstellar|milky way|cluster|dwarf|orbit|crater|ring)/i;
 const NOT_DISCOVERY = /\b(partner|partners|partnership|habitat|astronaut|astronauts|crew|space station|research schedule|wound|health|students|stem|contract|industry|commercial|artemis|launch|hearing|budget|earth science|climate|wildfire|fires|ocean|farm|agricultur)/i;
-const NOT_NEWS = /\b(statement|budget|hiring|job|jobs|webinar|media accreditation|briefing|event|events|conference|award|awards|prize|anniversary|announcement of opportunity|apod|book showcase|obituary|fellowship|internship|newsletter|podcast)\b/i;
-const unesc = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;|&rsquo;/g, '\u2019').replace(/&#8216;|&lsquo;/g, '\u2018').replace(/&#8220;|&ldquo;/g, '\u201c').replace(/&#8221;|&rdquo;/g, '\u201d').replace(/&#8211;|&ndash;/g, '\u2013').replace(/&#8212;|&mdash;/g, '\u2014').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&');
+const NOT_NEWS = /\b(statement|budget|hiring|job|jobs|webinar|media accreditation|briefing|event|events|conference|award|awards|prize|anniversary|announcement of opportunity|apod|book showcase|obituary|fellowship|internship|newsletter|podcast|picture of the day|week of|opens its doors|celebrate|science month|open house)\b/i;
+const unesc = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;|&rsquo;/g, '\u2019').replace(/&#8216;|&lsquo;/g, '\u2018').replace(/&#8220;|&ldquo;/g, '\u201c').replace(/&#8221;|&rdquo;/g, '\u201d').replace(/&#8211;|&ndash;/g, '\u2013').replace(/&#8212;|&mdash;/g, '\u2014').replace(/&nbsp;|&#160;/g, ' ').replace(/&#0?38;|&amp;/g, '&');
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? unesc(m[1]).trim() : ''; };
 function summarize(html) {
   const text = unesc(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -170,19 +170,23 @@ async function news() {
       const xml = await get(src.url, 'text', 14000);
       return [...xml.matchAll(/<item\b[\s\S]*?<\/item>/g)].slice(0, 15).map(([it]) => {
         let title = tag(it, 'title').replace(/^(Science|Photo|Organisation|Picture of the Month|Announcement) Release:\s*/i, '');
-        const link = tag(it, 'link') || ((it.match(/<guid[^>]*>([^<]+)</) || [])[1] || '');
+        const https = (u) => u ? u.trim().replace(/^http:\/\//, 'https://') : u;
+        const link = https(tag(it, 'link') || unesc((it.match(/<guid[^>]*>([^<]+)</) || [])[1] || ''));
         const date = Date.parse(tag(it, 'pubDate') || tag(it, 'dc:date')) || 0;
         const desc = tag(it, 'description');
         const img = (it.match(/<enclosure[^>]+url="([^"]+)"[^>]*type="image/) || it.match(/<media:(?:content|thumbnail)[^>]+url="([^"]+\.(?:jpe?g|png|webp)[^"]*)"/i) || unesc(desc).match(/<img[^>]+src="([^"]+)"/i) || [])[1] || null;
-        return { source: src.name, title, link, date, summary: summarize(desc), img, filter: !!src.filter, strict: !!src.strict };
-      }).filter(x => x.title && /^https:\/\//.test(x.link) && !NOT_NEWS.test(x.title) && (!x.filter || (ASTRO.test(x.strict ? x.title : x.title + ' ' + x.summary) && !NOT_DISCOVERY.test(x.title))));
+        const imgS = img ? https(unesc(img)) : null;
+        return { source: src.name, title, link, date, summary: summarize(desc), img: imgS, filter: !!src.filter, strict: !!src.strict };
+      }).filter(x => x.title && /^https:\/\//.test(x.link) && !/doi\.org\//.test(x.link) && !NOT_NEWS.test(x.title) && (!x.filter || (ASTRO.test(x.strict ? x.title : x.title + ' ' + x.summary) && !NOT_DISCOVERY.test(x.title))));
     } catch (e) { return []; }
   }));
   const sources = Object.fromEntries(NEWS_SOURCES.map((src, i) => [src.name, got[i].length]));
   const seen = new Set(), items = [];
   for (const x of got.flat().sort((a, b) => b.date - a.date)) {
     const k = x.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
-    if (seen.has(k)) continue; seen.add(k); delete x.filter; delete x.strict; items.push(x);
+    if (seen.has(k)) continue;
+    const per = items.filter(y => y.source === x.source).length; if (per >= 4) continue;
+    seen.add(k); delete x.filter; delete x.strict; items.push(x);
   }
   if (!items.length) throw new Error('no news');
   // planets confirmed in the last ~2 months (NASA Exoplanet Archive)
