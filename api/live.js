@@ -169,7 +169,7 @@ async function news() {
     try {
       const xml = await get(src.url, 'text', 14000);
       return [...xml.matchAll(/<item\b[\s\S]*?<\/item>/g)].slice(0, 15).map(([it]) => {
-        let title = tag(it, 'title').replace(/^(Science|Photo|Organisation|Picture of the Month|Announcement) Release:\s*/i, '');
+        let title = tag(it, 'title').replace(/^(Science|Photo|Organisation|Organization|Picture of the Month|Announcement|Image) Release:\s*/i, '');
         const https = (u) => u ? u.trim().replace(/^http:\/\//, 'https://') : u;
         const link = https(tag(it, 'link') || unesc((it.match(/<guid[^>]*>([^<]+)</) || [])[1] || ''));
         const date = Date.parse(tag(it, 'pubDate') || tag(it, 'dc:date')) || 0;
