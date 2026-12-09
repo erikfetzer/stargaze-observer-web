@@ -170,6 +170,17 @@
   .ver { text-align: center; font-size: 11px; color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
   #updateBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); z-index: 65; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid rgba(255, 207, 110, 0.6); border-radius: 14px; padding: 8px 10px 8px 14px; font-size: 13px; width: max-content; max-width: calc(100% - 20px); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 30px rgba(0,0,0,0.4); }
   #updateBar span { flex: 1; }
+  /* latest discoveries */
+  .news { list-style: none; margin: 0 0 8px; padding: 0; }
+  .news li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .news li:last-child { border-bottom: 0; }
+  .news .nw { display: flex; gap: 10px; color: var(--text); text-decoration: none; }
+  .news img, .news .noimg { flex: none; width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: rgba(255,255,255,0.06); }
+  .news .noimg { display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 22px; }
+  .news .nt { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 14px; line-height: 1.3; }
+  .news .ns { font-size: 12.5px; color: var(--muted); }
+  .news .nt .muted { font-size: 11.5px; }
+  .news .nfind { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0 82px; }
   /* sounds */
   .snd { margin: 10px 0; } .sndlist { display: flex; flex-wrap: wrap; gap: 6px; }
   .snd-now { margin-top: 8px; } .snd-now audio { width: 100%; } .snd-now video.sv { width: 100%; border-radius: 10px; background: #000; max-height: 38vh; }
@@ -383,6 +394,7 @@
       <li>Planet and Moon positions: <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> by Don Cross (MIT)</li>
       <li>Place search and cloud forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (place data from GeoNames, CC BY)</li>
       <li>Satellite orbits (space stations, brightest satellites, Starlink): <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>, computed on your phone with satellite.js</li>
+      <li>Latest discoveries: news feeds from ESO, ESA/Hubble, ESA/Webb, NOIRLab, NASA JPL and NASA Science; new planets from the NASA Exoplanet Archive</li>
       <li>Deep Space Network live: <a href="https://eyes.nasa.gov/dsn/dsn.html" target="_blank" rel="noopener">NASA DSN Now</a>; asteroid flybys: <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noopener">NASA JPL CNEOS</a>; Mars photos: <a href="https://mars.nasa.gov/mars2020/multimedia/raw-images/" target="_blank" rel="noopener">NASA/JPL-Caltech</a></li>
       <li>Aurora forecast: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA Space Weather Prediction Center</a></li>
       <li>Rocket launches: <a href="https://thespacedevs.com/llapi" target="_blank" rel="noopener">The Space Devs Launch Library 2</a></li>
@@ -444,6 +456,7 @@
   <script src="moon.js"></script>
   <script src="logbook.js"></script>
   <script src="darksky.js"></script>
+  <script src="news.js"></script>
   <script src="sounds.js"></script>
   <script src="sheets.js"></script>
   <script src="tour.js"></script>

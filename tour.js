@@ -30,6 +30,7 @@
       ['📜', 'Moments in history', 'Jump to real skies at real places: the pyramid builders\' pole star, the supernova of 1054, Galileo\'s first look at Jupiter\'s moons, the Titanic\'s starry night, Apollo 11, the great eclipses… and Zara\'s birthday, in pink.', 'panel:timePanel:history'],
     ]],
     ['Explore', [
+      ['✨', 'Latest discoveries', 'The newest findings from the world\'s big observatories (ESO, Hubble, Webb, NOIRLab, NASA), with a button to find the object in your sky when a story names one, plus planets around other stars confirmed in the last two months.', 'explore:Latest discoveries'],
       ['☾', 'Tonight', 'Is tonight good for stargazing? A score from the cloud forecast, moonlight and darkness, with the best hours to go out.', 'explore:Tonight'],
       ['∞', 'Mysteries of the Universe', 'Dark matter, black holes, the Big Bang, aliens, the Wow! signal, stardust and more, explained for curious kids, with a button to find each one in the sky.', 'explore:Mysteries of the Universe'],
       ['🎧', 'Listen to the universe', 'Tune in to live radio telescopes and meteor-radar pings, hear Jupiter\'s radio storms and the Milky Way\'s hiss, pulsars ticking at their real speed, Voyager 1 in interstellar space, NASA\'s black-hole sounds, the Wow! signal and the Arecibo message. Sounds also appear on the cards for Jupiter, Andromeda, the Crab Nebula and more.', 'explore:Listen to the universe'],

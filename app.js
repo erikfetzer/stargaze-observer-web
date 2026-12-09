@@ -714,6 +714,35 @@
   const altOf = (o) => o.kind === 'planet' ? o.alt : enuToAzAlt(o.enu).alt;
   SG.addSearch = (o, keys, type, rank = 2) => searchIndex.push({ o, keys, type, rank });
   SG.removeSearch = (pred) => { for (let i = searchIndex.length - 1; i >= 0; i--) if (pred(searchIndex[i].o)) searchIndex.splice(i, 1); };
+  let objCands = null;
+  // find sky objects named in a piece of text (a headline, say): longest names first, whole words only
+  SG.objectsIn = (text) => {
+    const t = ' ' + fold(text).replace(/[^a-z0-9*+\- ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+    const out = [], seen = new Set();
+    if (!objCands || objCands.n !== searchIndex.length) {
+      const c = [];
+      for (const e of searchIndex) {
+        if (!['planet', 'dso', 'star', 'con', 'probe', 'exohost', 'pulsar'].includes(e.o.kind)) continue;
+        for (const k of e.keys) {
+          if (e.o.kind === 'con' && k === e.o.en) continue; // "Telescope", "Keel"…: too common in news
+          const g = String(k).replace(/[α-ω]/g, (ch) => (GREEK[ch] || '') + ' ');
+          const f = fold(g).replace(/[^a-z0-9*+\- ]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (f.length >= 4 || /^m\d+$/.test(f)) c.push([f, e]);
+        }
+      }
+      c.sort((a, b) => b[0].length - a[0].length);
+      objCands = { n: searchIndex.length, c };
+    }
+    const cands = objCands.c;
+    let rest = t;
+    for (const [f, e] of cands) {
+      if (seen.has(e.o) || !rest.includes(' ' + f + ' ')) continue;
+      if (e.o.kind === 'planet' && /^(sun|earth)$/.test(f)) continue; // too generic in news headlines
+      seen.add(e.o); out.push(e.o); rest = rest.split(' ' + f + ' ').join('  ');
+      if (out.length >= 3) break;
+    }
+    return out;
+  };
   function runSearch(q) {
     const ul = $('findResults'); q = fold(q.trim());
     let res;
@@ -965,7 +994,7 @@
   $('findInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = $('findResults').querySelector('li[data-i]'); if (li) li.click(); } });
 
   // Explore: every section folds up. Tap a heading to open or close it; your choice is remembered.
-  const XICON = { 'Tonight': '☾', 'Northern lights': '🌌', 'Southern lights': '🌌', 'Mysteries of the Universe': '∞', 'Listen to the universe': '🎧', 'Sci-fi in the real sky': '🖖', 'Quests': '🏅',
+  const XICON = { 'Latest discoveries': '✨', 'Tonight': '☾', 'Northern lights': '🌌', 'Southern lights': '🌌', 'Mysteries of the Universe': '∞', 'Listen to the universe': '🎧', 'Sci-fi in the real sky': '🖖', 'Quests': '🏅',
     'Deep sky up tonight': '🔭', 'Worlds around other stars': '🪐', "Messages we've sent to the stars": '📨', 'Stars that change': '🌗', 'Meteor showers': '☄', 'Space stations': '🛰', 'Rocket launches': '🚀',
     'Deep-space probes': '🛸', 'Talking to space right now': '📡', 'Comets, asteroids & interstellar visitors': '☄️', 'Asteroids passing Earth': '🪨', 'Next eclipses from here': '◐', 'For you': '🎂',
     'My stargazing log': '👁', 'How dark is my sky?': '🌃', 'Your named stars': '♥' };
