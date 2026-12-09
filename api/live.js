@@ -179,13 +179,13 @@ async function news() {
   }
   if (!items.length) throw new Error('no news');
   // planets confirmed in the last ~2 months (NASA Exoplanet Archive)
-  // planets added to the archive recently: newest first (date compares as text, YYYY-MM-DD)
+  // planets whose discovery was published in the last two months, newest first (YYYY-MM compares as text)
   let planets = [], planetsNote = null;
   try {
-    const q = `select top 300 pl_name,hostname,ra,dec,sy_dist,pl_rade,pl_bmasse,pl_orbper,pl_eqt,discoverymethod,disc_facility,releasedate from pscomppars order by releasedate desc`;
+    const q = `select top 300 pl_name,hostname,ra,dec,sy_dist,pl_rade,pl_bmasse,pl_orbper,pl_eqt,discoverymethod,disc_facility,disc_pubdate from pscomppars order by disc_pubdate desc`;
     const rows = await get(`https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=${encodeURIComponent(q)}&format=json`, 'json', 15000);
-    const since = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 10);
-    planets = (Array.isArray(rows) ? rows : []).filter(p => String(p.releasedate || '').slice(0, 10) >= since);
+    const since = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 7); // discovery papers published since then (YYYY-MM)
+    planets = (Array.isArray(rows) ? rows : []).filter(p => String(p.disc_pubdate || '').slice(0, 7) >= since);
   } catch (e) { planets = []; planetsNote = String(e && e.message || e).slice(0, 120); }
   return [{ time: Date.now(), items: items.slice(0, 24), planets: (Array.isArray(planets) ? planets : []).slice(0, 200), planetsNote }, 'public, s-maxage=10800, stale-while-revalidate=43200'];
 }
