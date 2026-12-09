@@ -13,7 +13,7 @@
   const rerender = () => { if ($('explorePanel') && $('explorePanel').classList.contains('open')) SG.renderExplore(); };
   function load() {
     if (status !== 'idle') return; status = 'loading';
-    SG.liveFeed('news', 3 * 3600000, '&v=3').then(d => { data = d; status = 'ok'; prepPlanets(); rerender(); }, () => { status = 'error'; rerender(); });
+    SG.liveFeed('news', 3 * 3600000, '&v=4').then(d => { data = d; status = 'ok'; prepPlanets(); rerender(); }, () => { status = 'error'; rerender(); });
   }
   // new planets get sky positions so you can point at their stars
   const pts = [];
@@ -52,7 +52,7 @@
         <ul class="xlist">${hosts.slice(0, 8).map((h, k) => { const alt = SG.enuToAzAlt(h.enu).alt; const ly = h.dist ? h.dist * PC_LY : null;
           return `<li data-h="${k}"><div class="l"><b>${esc(h.planets.map(p => p.pl_name).join(', '))}</b><br><span class="muted">${ly ? (ly < 100 ? ly.toFixed(1) : Math.round(ly).toLocaleString()) + ' light-years' : 'distance unknown'}${h.planets[0].discoverymethod ? ' · ' + esc(h.planets[0].discoverymethod.toLowerCase()) : ''}${h.temperate.length ? ' · <b style="color:#7fe0a0">maybe habitable</b>' : ''}</span></div><span class="r">${alt > 0 ? Math.round(alt) + '° up' : 'below horizon'}</span></li>`; }).join('')}</ul>
         <p class="muted" style="font-size:11px">Planets: NASA Exoplanet Archive. Most of these stars are far too faint to see, but you can point right at where they are.</p>` : ''}
-      <p class="muted" style="font-size:11px">News: ESO, ESA/Hubble, ESA/Webb, NOIRLab, NASA JPL and NASA Science. Headlines and summaries belong to them.</p>`;
+      <p class="muted" style="font-size:11px">News: ESO, ESA/Hubble, ESA/Webb, NASA, NOIRLab, NRAO, ALMA, AAS Nova, the SETI Institute and the Royal Astronomical Society. Headlines and summaries belong to them.</p>`;
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const o = finds[+b.dataset.k][+b.dataset.j]; SG.closePanels(); SG.setTarget(o); SG.openCard(o); });
     const more = el.querySelector('[data-more]'); if (more) more.onclick = () => { showAll = !showAll; SG.renderExplore(); };
     el.querySelectorAll('[data-h]').forEach(li => li.onclick = () => { const h = hosts[+li.dataset.h]; SG.closePanels(); SG.setTarget(h); SG.openCard(h); });

@@ -6,7 +6,7 @@
 //   /api/live?feed=mars       NASA: Perseverance's latest raw images
 //   /api/live?feed=exo        NASA Exoplanet Archive: planets around naked-eye stars + small temperate planets
 //   /api/live?feed=planes&lat=39.7&lon=-105.0   ADS-B Exchange-style community feeds (adsb.lol, airplanes.live)
-//   /api/live?feed=news       latest discoveries: ESO, Hubble, Webb, NOIRLab, NASA JPL & Science feeds + newly confirmed exoplanets
+//   /api/live?feed=news       latest discoveries: observatory & agency news feeds + newly announced exoplanets
 //   /api/live?feed=arecibo    the 1974 Arecibo message's bits (OEIS A248747)
 const UA = { 'User-Agent': 'stargaze.observer (https://stargaze.observer)' };
 const get = async (url, type = 'json', ms = 12000) => {
@@ -142,14 +142,20 @@ const NEWS_SOURCES = [
   { name: 'ESO', url: 'https://www.eso.org/public/news/feed/', filter: true },
   { name: 'Hubble (ESA/NASA)', url: 'https://esahubble.org/news/feed/' },
   { name: 'Webb (ESA/NASA)', url: 'https://esawebb.org/news/feed/' },
+  { name: 'NASA Webb', url: 'https://science.nasa.gov/blogs/webb/feed/' },
   { name: 'NOIRLab', url: 'https://noirlab.edu/public/news/feed/' },
-  { name: 'NASA JPL', url: 'https://www.jpl.nasa.gov/feeds/news/', filter: true },
+  { name: 'NRAO', url: 'https://public.nrao.edu/feed/', filter: true },
+  { name: 'ALMA', url: 'https://www.almaobservatory.org/en/feed/', filter: true },
+  { name: 'AAS Nova', url: 'https://aasnova.org/feed/', filter: true },
+  { name: 'SETI Institute', url: 'https://www.seti.org/rss.xml', filter: true, strict: true },
+  { name: 'Royal Astronomical Society', url: 'https://ras.ac.uk/rss.xml', filter: true, strict: true },
   { name: 'NASA Science', url: 'https://science.nasa.gov/feed/', filter: true, strict: true },
 ];
+// (NASA JPL's feed refuses requests from servers, HTTP 403, so it isn't used.)
 // only space discoveries (agency feeds also carry Earth science, budgets, events…)
 const ASTRO = /\b(star|stars|stellar|planet|planets|exoplanet|galax|black hole|nebula|supernova|nova|comet|asteroid|meteor|moon|moons|lunar|mars|martian|jupiter|saturn|uranus|neptune|pluto|mercury|venus|sun|solar|universe|cosmic|cosmos|telescope|webb|hubble|roman|chandra|euclid|gaia|dark matter|dark energy|quasar|pulsar|magnetar|neutron|radio burst|gravitational|interstellar|milky way|cluster|dwarf|orbit|crater|ring)/i;
 const NOT_DISCOVERY = /\b(partner|partners|partnership|habitat|astronaut|astronauts|crew|space station|research schedule|wound|health|students|stem|contract|industry|commercial|artemis|launch|hearing|budget|earth science|climate|wildfire|fires|ocean|farm|agricultur)/i;
-const NOT_NEWS = /\b(statement|budget|hiring|job|webinar|media accreditation|briefing|event|conference|award|anniversary|announcement of opportunity|apod)\b/i;
+const NOT_NEWS = /\b(statement|budget|hiring|job|jobs|webinar|media accreditation|briefing|event|events|conference|award|awards|prize|anniversary|announcement of opportunity|apod|book showcase|obituary|fellowship|internship|newsletter|podcast)\b/i;
 const unesc = (t) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;|&rsquo;/g, '\u2019').replace(/&#8216;|&lsquo;/g, '\u2018').replace(/&#8220;|&ldquo;/g, '\u201c').replace(/&#8221;|&rdquo;/g, '\u201d').replace(/&#8211;|&ndash;/g, '\u2013').replace(/&#8212;|&mdash;/g, '\u2014').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&');
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? unesc(m[1]).trim() : ''; };
 function summarize(html) {
@@ -172,6 +178,7 @@ async function news() {
       }).filter(x => x.title && /^https:\/\//.test(x.link) && !NOT_NEWS.test(x.title) && (!x.filter || (ASTRO.test(x.strict ? x.title : x.title + ' ' + x.summary) && !NOT_DISCOVERY.test(x.title))));
     } catch (e) { return []; }
   }));
+  const sources = Object.fromEntries(NEWS_SOURCES.map((src, i) => [src.name, got[i].length]));
   const seen = new Set(), items = [];
   for (const x of got.flat().sort((a, b) => b.date - a.date)) {
     const k = x.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
@@ -187,36 +194,10 @@ async function news() {
     const since = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 7); // discovery papers published since then (YYYY-MM)
     planets = (Array.isArray(rows) ? rows : []).filter(p => String(p.disc_pubdate || '').slice(0, 7) >= since);
   } catch (e) { planets = []; planetsNote = String(e && e.message || e).slice(0, 120); }
-  return [{ time: Date.now(), items: items.slice(0, 24), planets: (Array.isArray(planets) ? planets : []).slice(0, 200), planetsNote }, 'public, s-maxage=10800, stale-while-revalidate=43200'];
+  return [{ time: Date.now(), sources, items: items.slice(0, 30), planets: (Array.isArray(planets) ? planets : []).slice(0, 200), planetsNote }, 'public, s-maxage=10800, stale-while-revalidate=43200'];
 }
 
-// which news sources answer, and how (for checking feeds; not used by the app)
-const NEWS_CANDIDATES = [
-  ...NEWS_SOURCES.map(s => [s.name, s.url]),
-  ['NOIRLab (alt)', 'https://noirlab.edu/public/news/feed'], ['NOIRLab rss', 'https://noirlab.edu/public/rss/news/'],
-  ['JPL (alt)', 'https://www.jpl.nasa.gov/feeds/news'], ['JPL multimedia', 'https://www.jpl.nasa.gov/multimedia/rss/news'],
-  ['Chandra', 'https://chandra.harvard.edu/press/press_rss.xml'], ['Chandra alt', 'https://chandra.si.edu/press/press_release.rss'],
-  ['NRAO', 'https://public.nrao.edu/feed/'], ['ALMA', 'https://www.almaobservatory.org/en/feed/'], ['Rubin', 'https://rubinobservatory.org/news/rss.xml'],
-  ['Keck', 'https://keckobservatory.org/feed/'], ['CfA', 'https://www.cfa.harvard.edu/news/rss.xml'], ['ESA Science', 'https://www.esa.int/rssfeed/Science_Exploration/Space_Science'],
-  ['AAS Nova', 'https://aasnova.org/feed/'], ['NASA Webb blog', 'https://science.nasa.gov/blogs/webb/feed/'], ['NASA Hubble', 'https://science.nasa.gov/mission/hubble/feed/'],
-  ['STScI', 'https://www.stsci.edu/contents/newsletters/rss'], ['Gemini', 'https://noirlab.edu/public/news/feed/?q=gemini'], ['SETI', 'https://www.seti.org/rss.xml'],
-  ['Carnegie Science', 'https://carnegiescience.edu/rss.xml'], ['MPIA', 'https://www.mpia.de/rss/news_en.xml'], ['Royal Astronomical Society', 'https://ras.ac.uk/rss.xml'],
-];
-async function newscheck() {
-  const out = await Promise.all(NEWS_CANDIDATES.map(async ([name, url]) => {
-    const t0 = Date.now();
-    try {
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
-      const r = await fetch(url, { headers: UA, signal: ctl.signal, redirect: 'follow' }); const txt = await r.text(); clearTimeout(tm);
-      const n = (txt.match(/<item\b|<entry\b/g) || []).length;
-      const first = (txt.match(/<item\b[\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/) || txt.match(/<entry\b[\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/) || [])[1] || '';
-      return { name, url, status: r.status, final: r.url, ms: Date.now() - t0, bytes: txt.length, items: n, first: first.replace(/<!\[CDATA\[|\]\]>/g, '').slice(0, 90) };
-    } catch (e) { return { name, url, error: String(e && e.message || e).slice(0, 100), ms: Date.now() - t0 }; }
-  }));
-  return [{ out }, 'no-store'];
-}
-
-const FEEDS = { dsn, aurora, launches, neo, mars, exo, planes, arecibo, news, newscheck };
+const FEEDS = { dsn, aurora, launches, neo, mars, exo, planes, arecibo, news };
 export default async function handler(req, res) {
   const f = FEEDS[String(req.query.feed || '')];
   if (!f) { res.status(404).json({ error: 'unknown feed' }); return; }
